@@ -22,7 +22,7 @@ export default async function PaginaPais({ params }: { params: Promise<{ pais: s
 
   return (
     <>
-      <Topo paisAtual={pais.codigo} subtitulo={`${pais.bandeira} ${pais.nome}`} />
+      <Topo paisAtual={pais.codigo} />
       <div className="pagina">
         <aside className="lateral">
           <h1>{t.tituloPagina}</h1>
@@ -65,7 +65,7 @@ export default async function PaginaPais({ params }: { params: Promise<{ pais: s
           )}
         </main>
       </div>
-      <Rodape />
+      <Rodape pais={pais.codigo} />
     </>
   );
 }

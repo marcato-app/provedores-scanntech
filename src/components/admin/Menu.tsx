@@ -35,7 +35,7 @@ export function Menu({ email, nome, admin }: { email: string; nome: string | nul
     {
       titulo: "Links públicos",
       itens: [
-        { href: "/", rotulo: "Formulários por país", icone: "globo", externo: true },
+        { href: "/admin/links", rotulo: "Links dos formulários", icone: "globo" },
         { href: "/validar", rotulo: "Conferir autenticidade", icone: "ok", externo: true },
       ],
     },

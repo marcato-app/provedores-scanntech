@@ -3,6 +3,7 @@ import { Papel } from "@prisma/client";
 import { exigirUsuario } from "@/lib/acesso";
 import { configParaPainel, lerConfigPais } from "@/lib/config";
 import { PAISES, CODIGOS_PAIS } from "@/lib/paises";
+import { Bandeira } from "@/components/Bandeira";
 import { AcaoForm, BotaoAcao, Enviar } from "@/components/AcaoForm";
 import { acaoSincronizarOdoo, acaoTestarEmail, acaoTestarOdoo, salvarCertificado, salvarConfiguracoes, salvarPais } from "../../acoes";
 
@@ -165,7 +166,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
               const cfg = await lerConfigPais(p);
               return (
                 <div className="cartao" key={p}>
-                  <h2>{PAISES[p].bandeira} {PAISES[p].nome} <small style={{ fontSize: "0.8rem", color: "var(--cinza-claro)" }}>/{p}</small></h2>
+                  <h2><Bandeira pais={p} largura={22} /> {PAISES[p].nome} <small style={{ fontSize: "0.8rem", color: "var(--cinza-claro)" }}>/{p}</small></h2>
                   <AcaoForm acao={salvarPais}>
                     <input type="hidden" name="pais" value={p} />
                     <label className="check"><input type="checkbox" name="ativo" defaultChecked={cfg.ativo} /> Formulário ativo</label>

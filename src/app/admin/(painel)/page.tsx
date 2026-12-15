@@ -6,6 +6,7 @@ import { PAISES, CODIGOS_PAIS } from "@/lib/paises";
 import type { EmpresaEscolhida } from "@/lib/termos";
 import { fmtDia } from "@/lib/eventos";
 import { Icone } from "@/components/admin/Icone";
+import { Bandeira } from "@/components/Bandeira";
 import { Cabecalho, Status } from "@/components/admin/Pagina";
 
 const POR_PAGINA = 25;
@@ -90,7 +91,7 @@ export default async function ListaTermos({ searchParams }: { searchParams: Prom
             <label>País
               <select name="pais" defaultValue={f.pais ?? ""} className="sel">
                 <option value="">Todos</option>
-                {CODIGOS_PAIS.map((c) => <option key={c} value={c}>{PAISES[c].bandeira} {PAISES[c].nome}</option>)}
+                {CODIGOS_PAIS.map((c) => <option key={c} value={c}>{PAISES[c].nome}</option>)}
               </select>
             </label>
             <label>Estoque
@@ -131,7 +132,7 @@ export default async function ListaTermos({ searchParams }: { searchParams: Prom
                   </td>
                   <td>
                     <div className="principal">{t.razaoSocial}</div>
-                    <div className="sec">{PAISES[t.pais as keyof typeof PAISES]?.bandeira} {t.docEmpresa} · {t.cidade}/{t.estado}</div>
+                    <div className="sec"><Bandeira pais={t.pais} largura={16} /> {t.docEmpresa} · {t.cidade}/{t.estado}</div>
                   </td>
                   <td><Autorizou ind={ind} dis={dis} estoque={t.compartilharEstoque} /></td>
                   <td>
@@ -158,7 +159,7 @@ export default async function ListaTermos({ searchParams }: { searchParams: Prom
               <li key={t.id}>
                 <Link href={`/admin/termos/${t.id}`}>
                   <div className="ct-topo">
-                    <span className="ct-num">#{t.numero} · {PAISES[t.pais as keyof typeof PAISES]?.bandeira} {t.pais.toUpperCase()}</span>
+                    <span className="ct-num">#{t.numero} · <Bandeira pais={t.pais} largura={16} /> {PAISES[t.pais as keyof typeof PAISES]?.nome}</span>
                     <Status s={t.status} />
                   </div>
                   <div className="principal">{t.razaoSocial}</div>

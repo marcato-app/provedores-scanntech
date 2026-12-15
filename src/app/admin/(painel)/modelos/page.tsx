@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { exigirUsuario } from "@/lib/acesso";
 import { PAISES, CODIGOS_PAIS, obterPais } from "@/lib/paises";
 import { CAMPOS_MODELO, paraHtml } from "@/lib/modelo";
+import { Bandeira } from "@/components/Bandeira";
 import { AcaoForm, Enviar } from "@/components/AcaoForm";
 import { ativarModelo, salvarModelo } from "../../acoes";
 
@@ -30,7 +31,7 @@ export default async function Modelos({ searchParams }: { searchParams: Promise<
       </p>
       <nav className="abas">
         {CODIGOS_PAIS.map((c) => (
-          <Link key={c} href={`?pais=${c}`} className={c === pais.codigo ? "ativo" : ""}>{PAISES[c].bandeira} {PAISES[c].nome}</Link>
+          <Link key={c} href={`?pais=${c}`} className={c === pais.codigo ? "ativo" : ""}><Bandeira pais={c} largura={18} /> {PAISES[c].nome}</Link>
         ))}
       </nav>
       <div className="tabela-wrap secao">

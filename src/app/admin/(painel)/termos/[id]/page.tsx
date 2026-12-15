@@ -10,6 +10,7 @@ import { fmtData, infoEvento, navegadorCurto } from "@/lib/eventos";
 import type { EmpresaEscolhida } from "@/lib/termos";
 import { AcaoForm, Enviar } from "@/components/AcaoForm";
 import { Icone } from "@/components/admin/Icone";
+import { Bandeira } from "@/components/Bandeira";
 import { Bloco, Cabecalho, Pilula, Status } from "@/components/admin/Pagina";
 import { reenviarPdf, revogarTermo } from "../../../acoes";
 
@@ -41,7 +42,7 @@ export default async function DetalheTermo({ params }: { params: Promise<{ id: s
         descricao={
           <span className="meta-linha">
             <span>Termo #{t.numero}</span>
-            <span>{PAISES[pais.codigo].bandeira} {pais.nome}</span>
+            <span><Bandeira pais={pais.codigo} largura={18} /> {pais.nome}</span>
             <span>{pais.docEmpresa.rotulo} {t.docEmpresa}</span>
             <Status s={t.status} />
           </span>

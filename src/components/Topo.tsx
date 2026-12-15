@@ -1,37 +1,40 @@
-import Link from "next/link";
-import { PAISES, CODIGOS_PAIS } from "@/lib/paises";
+import { PAISES, type CodigoPais } from "@/lib/paises";
+import { Bandeira } from "./Bandeira";
 
-export function Topo({ paisAtual, subtitulo }: { paisAtual?: string; subtitulo?: string }) {
+/**
+ * Cabeçalho das páginas públicas. Cada país tem o seu link e a página não oferece
+ * troca de país: o varejo só vê o país do link que recebeu.
+ */
+export function Topo({ paisAtual }: { paisAtual?: CodigoPais }) {
+  const pais = paisAtual ? PAISES[paisAtual] : null;
   return (
     <header className="topo">
       <div className="container">
-        <Link href={paisAtual ? `/${paisAtual}` : "/"} className="marca" aria-label="Scanntech">
+        <span className="marca" aria-label="Scanntech">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-scanntech-azul.svg" alt="" />
-          <span>
-            scanntech
-            {subtitulo && <small>{subtitulo}</small>}
+          <span>scanntech</span>
+        </span>
+        {pais && (
+          <span className="topo-pais">
+            <Bandeira pais={paisAtual!} largura={24} /> {pais.nome}
           </span>
-        </Link>
-        <nav className="paises-menu" aria-label="País">
-          {CODIGOS_PAIS.map((c) => (
-            <Link key={c} href={`/${c}`} className={c === paisAtual ? "ativo" : ""}>
-              {PAISES[c].bandeira} {PAISES[c].nome}
-            </Link>
-          ))}
-        </nav>
+        )}
       </div>
     </header>
   );
 }
 
-export function Rodape({ texto }: { texto?: string }) {
+export function Rodape({ texto, pais }: { texto?: string; pais?: CodigoPais }) {
+  const es = pais && PAISES[pais].idioma === "es";
   return (
     <footer className="rodape">
       <div className="container">
         <span>© {new Date().getFullYear()} Scanntech</span>
         <span>{texto}</span>
-        <Link href="/validar">Conferir autenticidade de um documento</Link>
+        <a href={pais ? `/validar?pais=${pais}` : "/validar"}>
+          {es ? "Verificar la autenticidad de un documento" : "Conferir autenticidade de um documento"}
+        </a>
       </div>
     </footer>
   );
