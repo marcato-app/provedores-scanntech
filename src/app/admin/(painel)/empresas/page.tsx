@@ -3,6 +3,7 @@ import { Papel, TipoEmpresa } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { exigirUsuario } from "@/lib/acesso";
 import { PAISES, CODIGOS_PAIS } from "@/lib/paises";
+import { Pilula } from "@/components/admin/Pagina";
 import { AcaoForm, BotaoAcao, Enviar } from "@/components/AcaoForm";
 import { acaoSincronizarOdoo, adicionarEmpresa, alternarEmpresa } from "../../acoes";
 
@@ -73,14 +74,14 @@ export default async function Empresas({ searchParams }: { searchParams: Promise
               <tr key={e.id}>
                 <td>{e.pais.toUpperCase()}</td>
                 <td>{e.tipo === "INDUSTRIA" ? "Indústria" : "Distribuidor"}</td>
-                <td>{e.nome}</td>
-                <td>{e.doc ?? "–"}</td>
+                <td style={{ fontWeight: 600 }}>{e.nome}</td>
+                <td style={{ whiteSpace: "nowrap" }}>{e.doc ?? "–"}</td>
                 <td>{e.odooId ?? "–"}</td>
                 <td>{e.origem}</td>
-                <td>{e.ativo ? "Ativa" : "Inativa"}</td>
+                <td>{e.ativo ? <Pilula tom="verde">Ativa</Pilula> : <Pilula>Inativa</Pilula>}</td>
                 {admin && (
                   <td>
-                    <form action={alternarEmpresa}><input type="hidden" name="id" value={e.id} /><button className="botao botao-borda" style={{ padding: "4px 10px" }}>{e.ativo ? "Desativar" : "Ativar"}</button></form>
+                    <form action={alternarEmpresa}><input type="hidden" name="id" value={e.id} /><button className="btn btn-sec btn-p">{e.ativo ? "Desativar" : "Ativar"}</button></form>
                   </td>
                 )}
               </tr>

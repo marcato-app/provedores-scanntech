@@ -40,7 +40,7 @@ export default async function Usuarios() {
                 <td>{u.criadoPor ?? "–"}</td>
                 <td>
                   {u.email !== eu.email && !fixos.includes(u.email) && (
-                    <form action={removerUsuario}><input type="hidden" name="email" value={u.email} /><button className="botao botao-borda" style={{ padding: "4px 10px" }}>Remover</button></form>
+                    <form action={removerUsuario}><input type="hidden" name="email" value={u.email} /><button className="btn btn-sec btn-p">Remover</button></form>
                   )}
                 </td>
               </tr>

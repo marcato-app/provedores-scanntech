@@ -45,7 +45,7 @@ export default async function Modelos({ searchParams }: { searchParams: Promise<
                 <td>{fmt(m.criadoEm)}</td>
                 <td>{m._count.termos}</td>
                 <td>{m.ativo ? <span className="selo selo-ASSINADO">Publicada</span> : <span className="selo selo-EXPIRADO">Rascunho/antiga</span>}</td>
-                <td>{!m.ativo && <form action={ativarModelo}><input type="hidden" name="id" value={m.id} /><button className="botao botao-borda" style={{ padding: "4px 10px" }}>Publicar</button></form>}</td>
+                <td>{!m.ativo && <form action={ativarModelo}><input type="hidden" name="id" value={m.id} /><button className="btn btn-sec btn-p">Publicar</button></form>}</td>
               </tr>
             ))}
           </tbody>
