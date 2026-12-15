@@ -12,7 +12,8 @@
     "test": "vitest run",
     "db:migrate": "prisma migrate deploy",
     "db:dev": "prisma migrate dev",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "postbuild": "node -e \"const fs=require('fs');fs.cpSync('.next/static','.next/standalone/.next/static',{recursive:true});if(fs.existsSync('public'))fs.cpSync('public','.next/standalone/public',{recursive:true})\""
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -23,7 +24,7 @@
     "next": "^15.5.29",
     "next-auth": "^5.0.0-beta.32",
     "node-forge": "^1.4.5",
-    "nodemailer": "^8.0.11",
+    "nodemailer": "^10.6.7",
     "pdf-lib": "^1.17.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -42,5 +43,11 @@
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "overrides": {
+    "nodemailer": "$nodemailer",
+    "postcss": "^8.5.23",
+    "effect": "^3.22.6",
+    "deepmerge-ts": "^8.0.2"
   }
 }

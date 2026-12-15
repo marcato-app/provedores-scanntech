@@ -3,6 +3,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   verificar:
     runs-on: ubuntu-latest
@@ -27,6 +30,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Dependências sem vulnerabilidades conhecidas
+        run: npm audit --omit=dev --audit-level=moderate
       - run: npx prisma generate
       - run: npm run typecheck
       - run: npm test

@@ -44,7 +44,7 @@ export default async function Links() {
           })}
         </ul>
       </section>
-      <p className="sec">Para ligar ou desligar um país, ou mudar os dados da Scanntech local, use Configurações e APIs → Países.</p>
+      <p className="sec">Para ligar ou desligar um país, ou mudar os dados da Scanntech local, use Configurações → Países.</p>
     </>
   );
 }

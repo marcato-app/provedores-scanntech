@@ -236,6 +236,28 @@ Para pedidos de eliminação, a base é o art. 16, I e II da LGPD: guarda para e
 - o prazo de retenção;
 - quem atende titulares.
 
+## API para o Apps Scanntech (e outros sistemas)
+
+Substitui a leitura que hoje é feita no Clicksign. No painel, em **API e integrações**, um administrador cria uma chave. Ela aparece uma única vez, pode ser limitada por país, tem validade e pode ser revogada. A API **só lê**.
+
+```
+Authorization: Bearer sct_...        (ou X-API-KEY: sct_...)
+
+GET /api/v1/status                    confere a chave
+GET /api/v1/termos                    lista paginada: ?pais=br&status=ASSINADO&documento=...&alteradoDesde=2026-01-01T00:00:00Z&limit=100&offset=0
+GET /api/v1/termos/{id ou número}     um termo, com o texto aceito
+GET /api/v1/termos/{id}/pdf           PDF assinado (cabeçalho X-Hash-SHA256)
+```
+
+Resposta da lista: `{ total, limit, offset, proximoOffset, dados: [ { id, numero, pais, status, varejo, compartilharEstoque, distribuidores, industrias, signatario, assinatura: { assinadoEm, hashFinal, urlPdf, urlValidacao }, revogacao, criadoEm, atualizadoEm } ] }`.
+Para sincronizar, guarde o maior `atualizadoEm` recebido e consulte de novo com `alteradoDesde`.
+
+**Avisos automáticos (webhooks), opcional:** quando um termo é assinado ou revogado, o sistema faz um POST com `{ evento, enviadoEm, termo }`. O cabeçalho `X-Scanntech-Assinatura: t=<unix>,v1=<hex>` traz `v1 = HMAC-SHA256(segredo, t + "." + corpo)`. Quem recebe deve conferir a assinatura e recusar envios com mais de 5 minutos.
+
+## Segurança
+
+Veja [SECURITY.md](SECURITY.md): controles implementados e checklist de infraestrutura para a TI.
+
 ## Checklist para o time do Uruguai (produção)
 
 - [ ] PostgreSQL gerenciado com backup e ponto de restauração. Rodar `npx prisma migrate deploy` e `npm run db:seed` (sem `SEED_DEMO`).
@@ -248,6 +270,7 @@ Para pedidos de eliminação, a base é o art. 16, I e II da LGPD: guarda para e
 - [ ] Dados da Scanntech de cada país (aba **Países**) e e-mails de cópia.
 - [ ] HTTPS, com o proxy repassando `X-Forwarded-For`, que é o IP gravado como evidência.
 - [ ] Revisão jurídica dos textos e da política de retenção.
+- [ ] Nunca usar `APP_ENV=teste` em produção. Ver SECURITY.md.
 
 ## Estrutura
 

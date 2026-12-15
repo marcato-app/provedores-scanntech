@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Sora } from "next/font/google";
+import { connection } from "next/server";
 import "./globals.css";
 
 const sora = Sora({ subsets: ["latin", "latin-ext"], variable: "--fonte-sora", display: "swap" });
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
   icons: { icon: "/logo-scanntech-azul.svg" },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  await connection(); // toda página é gerada na hora, com o nonce da política de segurança (CSP)
   return (
     <html lang="pt-BR" className={sora.variable}>
       <body>{children}</body>

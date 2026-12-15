@@ -26,7 +26,8 @@ export function Menu({ email, nome, admin }: { email: string; nome: string | nul
       ? [{
           titulo: "Administração",
           itens: [
-            { href: "/admin/configuracoes", rotulo: "Configurações e APIs", icone: "config" },
+            { href: "/admin/configuracoes", rotulo: "Configurações", icone: "config" },
+            { href: "/admin/api", rotulo: "API e integrações", icone: "chave" },
             { href: "/admin/modelos", rotulo: "Textos do termo", icone: "textos" },
             { href: "/admin/usuarios", rotulo: "Usuários", icone: "usuarios" },
           ],

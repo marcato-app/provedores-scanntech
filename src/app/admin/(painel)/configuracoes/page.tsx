@@ -24,7 +24,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <h1>Configurações e APIs</h1>
+      <h1>Configurações</h1>
       <p className="ajuda">As chaves e senhas ficam criptografadas no banco e nunca aparecem de volta na tela. Toda mudança vai para o log de auditoria.</p>
       <nav className="abas">
         {ABAS.map(([id, nome]) => (

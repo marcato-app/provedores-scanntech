@@ -182,3 +182,35 @@ model LimiteRequisicao {
   contagem Int
   janelaAte DateTime
 }
+
+/// Chave de acesso à API de leitura (/api/v1), ex.: Apps Scanntech.
+/// Só o hash é guardado; o valor aparece uma única vez, na criação.
+model ChaveApi {
+  id         String    @id @default(uuid()) @db.Uuid
+  nome       String
+  prefixo    String // começo visível da chave, para identificar
+  hash       String    @unique // SHA-256 da chave
+  paises     String[] // vazio = todos os países
+  criadoPor  String
+  criadoEm   DateTime  @default(now())
+  expiraEm   DateTime?
+  ultimoUso  DateTime?
+  ultimoIp   String?
+  revogadaEm DateTime?
+  revogadaPor String?
+}
+
+/// Aviso automático (webhook) quando um termo é assinado ou revogado.
+model Webhook {
+  id            String    @id @default(uuid()) @db.Uuid
+  nome          String
+  url           String
+  segredo       String // criptografado (AES-256-GCM); usado para assinar o envio (HMAC)
+  eventos       String[] // termo.assinado, termo.revogado
+  paises        String[] // vazio = todos
+  ativo         Boolean   @default(true)
+  criadoPor     String
+  criadoEm      DateTime  @default(now())
+  ultimoEnvio   DateTime?
+  ultimoStatus  String?
+}

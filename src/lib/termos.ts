@@ -1,3 +1,4 @@
+import { agendarWebhooks } from "./webhooks";
 import { urlApp, modoTeste } from "./ambiente";
 import { z } from "zod";
 import { Prisma, TermoStatus, TipoEmpresa, type Termo } from "@prisma/client";
@@ -449,6 +450,7 @@ export async function assinar(id: string, token: string, bruto: unknown, origem:
 
   // 6) e-mail final com o PDF para o varejo e para a Scanntech
   await enviarPdfAssinado(id, "sistema");
+  agendarWebhooks("termo.assinado", id);
 
   return { numero: t.numero, hashFinal, email: t.signatarioEmail };
 }

@@ -16,10 +16,16 @@ import { obterPais } from "@/lib/paises";
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/auth";
 import { origemDaRequisicao } from "@/lib/requisicao";
+import { agendarWebhooks, EVENTOS_WEBHOOK, testarWebhook, validarUrlWebhook } from "@/lib/webhooks";
+import { gerarChave } from "@/lib/apiLeitura";
+import { criptografar, tokenAleatorio } from "@/lib/seguranca";
+import { CODIGOS_PAIS } from "@/lib/paises";
 
 export interface Retorno {
   ok: boolean;
   mensagem: string;
+  /** valor secreto mostrado uma única vez (chave de API, segredo do webhook) */
+  segredo?: string;
 }
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -68,6 +74,7 @@ export async function revogarTermo(_: Retorno | null, f: FormData): Promise<Reto
   });
   if (!r.count) return { ok: false, mensagem: "Só termos assinados podem ser revogados." };
   await log("termo.revogado", u.email, { motivo }, id);
+  agendarWebhooks("termo.revogado", id);
   revalidatePath(`/admin/termos/${id}`);
   return { ok: true, mensagem: "Termo revogado." };
 }
@@ -285,4 +292,70 @@ export async function irParaTermo(f: FormData) {
   const n = Number(s(f, "numero"));
   const t = Number.isInteger(n) ? await prisma.termo.findUnique({ where: { numero: n }, select: { id: true } }) : null;
   redirect(t ? `/admin/termos/${t.id}` : "/admin?erro=nao-encontrado");
+}
+
+// ---------- API de leitura e webhooks ----------
+
+const paisesDoForm = (f: FormData) => f.getAll("paises").map(String).filter((p) => (CODIGOS_PAIS as string[]).includes(p));
+
+export async function criarChaveApi(_: Retorno | null, f: FormData): Promise<Retorno> {
+  const u = await exigirUsuarioApi(Papel.ADMIN);
+  const nome = s(f, "nome").slice(0, 80);
+  if (nome.length < 3) return { ok: false, mensagem: "Dê um nome à chave (ex.: Apps Scanntech)." };
+  const dias = Number(s(f, "validade"));
+  const expiraEm = Number.isInteger(dias) && dias > 0 ? new Date(Date.now() + dias * 86_400_000) : null;
+  const paises = paisesDoForm(f);
+  const k = gerarChave();
+  const c = await prisma.chaveApi.create({ data: { nome, prefixo: k.prefixo, hash: k.hash, paises, expiraEm, criadoPor: u.email } });
+  await log("api.chave_criada", u.email, { id: c.id, nome, prefixo: k.prefixo, paises, expiraEm });
+  revalidatePath("/admin/api");
+  return { ok: true, mensagem: `Chave "${nome}" criada. Copie agora: ela não será mostrada de novo.`, segredo: k.valor };
+}
+
+export async function revogarChaveApi(f: FormData) {
+  const u = await exigirUsuarioApi(Papel.ADMIN);
+  const id = s(f, "id");
+  const r = await prisma.chaveApi.updateMany({ where: { id, revogadaEm: null }, data: { revogadaEm: new Date(), revogadaPor: u.email } });
+  if (r.count) await log("api.chave_revogada", u.email, { id });
+  revalidatePath("/admin/api");
+}
+
+export async function criarWebhook(_: Retorno | null, f: FormData): Promise<Retorno> {
+  const u = await exigirUsuarioApi(Papel.ADMIN);
+  const nome = s(f, "nome").slice(0, 80);
+  const url = s(f, "url");
+  const eventos = f.getAll("eventos").map(String).filter((e) => (EVENTOS_WEBHOOK as readonly string[]).includes(e));
+  if (nome.length < 3) return { ok: false, mensagem: "Dê um nome ao aviso." };
+  if (!eventos.length) return { ok: false, mensagem: "Escolha pelo menos um evento." };
+  const erro = await validarUrlWebhook(url);
+  if (erro) return { ok: false, mensagem: erro };
+  const segredo = "whsec_" + tokenAleatorio(32);
+  const w = await prisma.webhook.create({ data: { nome, url, eventos, paises: paisesDoForm(f), segredo: criptografar(segredo), criadoPor: u.email } });
+  await log("webhook.criado", u.email, { id: w.id, nome, url, eventos });
+  revalidatePath("/admin/api");
+  return { ok: true, mensagem: "Aviso criado. Guarde o segredo de assinatura agora: ele não será mostrado de novo.", segredo };
+}
+
+export async function alternarWebhook(f: FormData) {
+  const u = await exigirUsuarioApi(Papel.ADMIN);
+  const id = s(f, "id");
+  const w = await prisma.webhook.findUniqueOrThrow({ where: { id } });
+  await prisma.webhook.update({ where: { id }, data: { ativo: !w.ativo } });
+  await log("webhook.alterado", u.email, { id, nome: w.nome, ativo: !w.ativo });
+  revalidatePath("/admin/api");
+}
+
+export async function excluirWebhook(f: FormData) {
+  const u = await exigirUsuarioApi(Papel.ADMIN);
+  const id = s(f, "id");
+  const w = await prisma.webhook.delete({ where: { id } }).catch(() => null);
+  if (w) await log("webhook.excluido", u.email, { id, nome: w.nome, url: w.url });
+  revalidatePath("/admin/api");
+}
+
+export async function acaoTestarWebhook(_: Retorno | null, f: FormData): Promise<Retorno> {
+  await exigirUsuarioApi(Papel.ADMIN);
+  const r = await testarWebhook(s(f, "id"));
+  revalidatePath("/admin/api");
+  return { ok: r.ok, mensagem: r.ok ? `Recebido (${r.status}).` : `Falhou: ${r.status}` };
 }

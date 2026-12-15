@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
+import { Copiar } from "@/components/admin/Copiar";
 import type { Retorno } from "@/app/admin/acoes";
 
 type Acao = (anterior: Retorno | null, f: FormData) => Promise<Retorno>;
@@ -18,6 +19,12 @@ export function AcaoForm({ acao, children, className, confirmar }: { acao: Acao;
       }}
     >
       {estado && <div className={`alerta ${estado.ok ? "alerta-ok" : "alerta-erro"}`}>{estado.mensagem}</div>}
+      {estado?.segredo && (
+        <div className="segredo-unico">
+          <code>{estado.segredo}</code>
+          <Copiar texto={estado.segredo} />
+        </div>
+      )}
       {children}
     </form>
   );
