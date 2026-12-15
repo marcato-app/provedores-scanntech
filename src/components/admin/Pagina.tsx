@@ -34,17 +34,50 @@ export function Pilula({ tom = "cinza", children }: { tom?: string; children: Re
   return <span className={`pilula pilula-${tom}`}>{children}</span>;
 }
 
-export function Bloco({ titulo, icone, acoes, children, className = "", semPadding }: { titulo?: React.ReactNode; icone?: string; acoes?: React.ReactNode; children: React.ReactNode; className?: string; semPadding?: boolean }) {
+export function Bloco({ titulo, acoes, children, className = "", semPadding }: { titulo?: React.ReactNode; icone?: string; acoes?: React.ReactNode; children: React.ReactNode; className?: string; semPadding?: boolean }) {
   return (
     <section className={`bloco ${className}`}>
       {titulo && (
         <div className="bloco-cab">
-          <h2>{icone && <Icone nome={icone} tamanho={17} />} {titulo}</h2>
+          <h2>{titulo}</h2>
           {acoes}
         </div>
       )}
       <div className={semPadding ? "" : "bloco-corpo"}>{children}</div>
     </section>
+  );
+}
+
+/** Linha de configuração: rótulo e explicação à esquerda, campos à direita. */
+export function Linha({ titulo, descricao, children }: { titulo: React.ReactNode; descricao?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="cfg-linha">
+      <div className="cfg-rot">
+        <h3>{titulo}</h3>
+        {descricao && <p>{descricao}</p>}
+      </div>
+      <div className="cfg-campos">{children}</div>
+    </div>
+  );
+}
+
+/** Rodapé de painel com os botões alinhados à direita. */
+export function Rodape({ children, nota }: { children: React.ReactNode; nota?: React.ReactNode }) {
+  return (
+    <div className="painel-rodape">
+      {nota && <span className="painel-nota">{nota}</span>}
+      {children}
+    </div>
+  );
+}
+
+export function Abas({ itens }: { itens: { href: string; rotulo: React.ReactNode; ativo: boolean }[] }) {
+  return (
+    <nav className="abas">
+      {itens.map((i) => (
+        <Link key={i.href} href={i.href} className={i.ativo ? "ativo" : ""}>{i.rotulo}</Link>
+      ))}
+    </nav>
   );
 }
 

@@ -8,12 +8,13 @@ import type { Retorno } from "@/app/admin/acoes";
 type Acao = (anterior: Retorno | null, f: FormData) => Promise<Retorno>;
 
 /** Formulário de server action com mensagem de retorno (ok/erro). */
-export function AcaoForm({ acao, children, className, confirmar }: { acao: Acao; children: React.ReactNode; className?: string; confirmar?: string }) {
+export function AcaoForm({ acao, children, className, confirmar, id }: { acao: Acao; children: React.ReactNode; className?: string; confirmar?: string; id?: string }) {
   const [estado, executar] = useActionState(acao, null);
   return (
     <form
       action={executar}
       className={className}
+      id={id}
       onSubmit={(e) => {
         if (confirmar && !window.confirm(confirmar)) e.preventDefault();
       }}
