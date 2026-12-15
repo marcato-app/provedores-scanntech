@@ -1,0 +1,225 @@
+# Termos de Autorização – Compartilhamento de Dados (Scanntech)
+
+Este sistema substitui o Clicksign no **Termo de Autorização para Compartilhamento de Dados (Varejo → Distribuidor e/ou Indústria)**.
+
+- **Formulário público, um link por país** (sem login): `/br`, `/mx`, `/co`, `/uy`, `/ar`, `/pe`, `/cl`.
+- **Indústrias e distribuidores do Odoo**, com sugestões enquanto a pessoa digita.
+- **Assinatura eletrônica** com código por e-mail, aceite explícito e registro de evidências.
+  - Gera um PDF no mesmo layout do termo do Clicksign, com página de "Registro de assinatura eletrônica".
+  - O PDF recebe **selo digital PAdES** com o certificado da empresa.
+- **E-mail final com o PDF anexo** para o signatário e para as cópias configuradas por país.
+- **Painel interno** (`/admin`) com **SSO Scanntech** (OpenID Connect):
+  - consulta, filtros e exportação CSV;
+  - detalhes de cada termo, reenvio e revogação;
+  - log de auditoria;
+  - empresas, configurações das APIs, textos do termo e usuários.
+- **Log de tudo**: cada passo do formulário e cada ação no painel ficam num log encadeado por hash.
+  - O banco recusa alteração ou exclusão do log e de termos assinados.
+- **Validação pública** (`/validar`): qualquer pessoa confere se um PDF é autêntico.
+
+## Stack
+
+| Parte | Tecnologia |
+|---|---|
+| Base | Next.js 15 (App Router), React 19, TypeScript |
+| Banco | PostgreSQL 14+ via Prisma 6 |
+| Login | Auth.js (next-auth v5) com OIDC: Microsoft Entra ID, Google Workspace, Keycloak… |
+| PDF e selo | pdf-lib + @signpdf (PAdES `ETSI.CAdES.detached`) |
+| E-mail | nodemailer (SMTP); sem SMTP, grava `.eml` em pasta para teste |
+
+## Rodando localmente
+
+Para desenvolvimento:
+
+```bash
+cp .env.example .env
+```
+
+```bash
+npm ci
+```
+
+```bash
+npx prisma migrate deploy
+```
+
+```bash
+SEED_DEMO=true npm run db:seed
+```
+
+```bash
+npm run dev
+```
+
+O comando de seed cria a versão 1 do texto do termo para os 7 países. Com `SEED_DEMO=true`, também cria empresas de exemplo.
+
+Para testar sem SSO, ponha `AUTH_DEV_LOGIN=true` e `ADMIN_EMAILS="voce@scanntech.com"` no `.env`. A tela de login passa a mostrar "Entrar sem SSO", que só aceita e-mails dos domínios permitidos.
+
+Ou com Docker (banco + migrações + site):
+
+```bash
+docker compose up --build
+```
+
+O site fica em http://localhost:3000.
+
+### Testes
+
+```bash
+npm run typecheck
+```
+
+```bash
+npm test
+```
+
+O CI (`.github/workflows/ci.yml`) roda typecheck, testes, migrações, seed e build a cada push.
+
+## Variáveis de ambiente
+
+Os valores completos estão em `.env.example`.
+
+| Variável | Para quê |
+|---|---|
+| `DATABASE_URL` | Conexão PostgreSQL |
+| `APP_URL` | Endereço público (vai nos e-mails e no PDF) |
+| `APP_SECRET` | Criptografa os segredos salvos no banco e assina tokens. **Nunca troque em produção**: os segredos salvos deixariam de abrir |
+| `AUTH_SECRET` | Sessão do painel |
+| `AUTH_OIDC_ISSUER` / `AUTH_OIDC_ID` / `AUTH_OIDC_SECRET` | SSO Scanntech |
+| `ALLOWED_EMAIL_DOMAINS` | Domínios aceitos no painel (padrão `scanntech.com`) |
+| `ADMIN_EMAILS` | Sempre administradores |
+| `AUTH_DEV_LOGIN`, `APP_ENV` | Login de teste sem SSO. **Deixe desligado em produção** |
+| `SMTP_*` | E-mail (também configurável no painel) |
+| `MAIL_OUTBOX_DIR` | Pasta dos `.eml` quando não há SMTP. Use caminho absoluto: o servidor standalone muda de diretório |
+| `CRON_SECRET` | Protege `GET /api/cron/odoo-sync` |
+
+### SSO
+
+Cadastre no provedor de identidade um app OIDC com redirect URI `https://<APP_URL>/api/auth/callback/sso`.
+
+- **Entra ID**: o issuer é `https://login.microsoftonline.com/<tenant>/v2.0`.
+- **Google**: o issuer é `https://accounts.google.com`.
+
+O e-mail precisa vir no token.
+
+Quem pode entrar:
+
+- e-mails em `ADMIN_EMAILS` (sempre administradores);
+- usuários cadastrados em **Usuários**, como Administrador ou Leitor.
+
+Os demais veem "sem acesso".
+
+### Rotina do Odoo
+
+Agende uma chamada (cron do servidor, Kubernetes CronJob, etc.) de hora em hora, por exemplo:
+
+```bash
+curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<APP_URL>/api/cron/odoo-sync
+```
+
+Também dá para sincronizar na hora em **Indústrias e distribuidores**.
+
+A busca do formulário usa a cópia local, o que a deixa rápida e independente do Odoo estar no ar.
+
+## Configuração pelo painel (administrador)
+
+**Configurações e APIs** tem cinco abas:
+
+- **Odoo**:
+  - endereço, banco e protocolo (JSON-2 no Odoo 19+, ou JSON-RPC);
+  - chave de API;
+  - modelo e campos;
+  - filtro (domínio) de indústrias e de distribuidores, em que `{pais}` vira `BR`, `MX`…
+  - Os filtros padrão são um **palpite** (`category_id.name = Industria/Distribuidor`). Ajuste para como o Odoo de vocês marca essas empresas.
+- **E-mail**: SMTP e teste de envio.
+- **Certificado digital**: envio do `.p12`/`.pfx` e da senha; o arquivo é validado e criptografado no banco.
+- **Países**:
+  - ativar ou desativar o link;
+  - razão social e documento da Scanntech local, cidade e contato;
+  - e-mails que recebem cópia do PDF.
+- **Geral**: validade do link (dias).
+
+Segredos nunca aparecem de volta na tela. Toda alteração vai para o log, com as chaves alteradas, nunca os valores.
+
+**Textos do termo**:
+
+- versões por país, com editor e pré-visualização;
+- campos `{{...}}` validados.
+
+O termo guarda o texto exato que a pessoa aceitou e o hash dele; trocar a versão não afeta termos já assinados.
+
+## Validade jurídica: o que foi feito
+
+O fluxo segue o que a lei e a jurisprudência pedem para assinatura eletrônica **avançada/simples com evidências**.
+
+1. **Identificação e autenticação**:
+   - nome, documento (CPF/CNPJ, RUT, CUIT, RUC, NIT, RFC… validados pelo dígito) e e-mail;
+   - **código de 6 dígitos enviado ao e-mail**, válido por 10 min, com no máximo 5 tentativas.
+2. **Manifestação de vontade inequívoca**:
+   - revisão do texto completo;
+   - duas caixas de aceite separadas: termo e privacidade;
+   - botão "Assinar".
+3. **Integridade**:
+   - SHA-256 do texto aceito e do PDF;
+   - **selo PAdES** com o certificado da Scanntech: qualquer alteração invalida a assinatura no Adobe/Acrobat;
+   - validação pública em `/validar`.
+4. **Trilha de auditoria**:
+   - data/hora (UTC e local), IP, navegador e, se a pessoa permitir, geolocalização;
+   - cada evento no log é encadeado por hash, ou seja, apagar ou mudar um evento quebra a cadeia (verificável em **Log de auditoria**);
+   - triggers no PostgreSQL impedem UPDATE, DELETE e TRUNCATE no log e alterações em termos assinados.
+5. **Entrega**: as duas partes recebem o PDF final por e-mail, e o envio fica registrado.
+
+Base legal citada no PDF, por país:
+
+| País | Base legal |
+|---|---|
+| BR | MP 2.200-2/2001 art. 10 §2º, Lei 14.063/2020, CC art. 219, LGPD |
+| MX | Código de Comercio (arts. 89–114) e NOM-151 |
+| CO | Ley 527/1999 |
+| CL | Ley 19.799 |
+| PE | Ley 27269 |
+| AR | Ley 25.506 |
+| UY | Ley 18.600 |
+
+### Para ficar ainda mais forte (recomendado)
+
+- [ ] **Certificado ICP-Brasil (e-CNPJ A1)** da Scanntech para o selo. No Brasil, isso torna o selo uma assinatura qualificada da Scanntech sobre o documento.
+  - Hoje funciona com qualquer `.p12`; com certificado autoassinado, o Acrobat mostra "não confiável".
+- [ ] **Carimbo do tempo** (ACT ICP-Brasil, RFC 3161) no selo.
+- [ ] **México**: constancia de conservación **NOM-151** por um PSC autorizado (ex.: via API).
+- [ ] Opcional: conferência do CPF/nome na Receita (Serpro Datavalid) e captcha no formulário.
+- [ ] **Revisão jurídica** dos textos em espanhol. Estão marcados como *BORRADOR*; o texto em português é o mesmo do Clicksign.
+
+### LGPD / privacidade
+
+O log é *append-only* por desenho, porque é prova.
+
+Para pedidos de eliminação, a base é o art. 16, I e II da LGPD: guarda para exercício regular de direitos e obrigação legal. Definam com o jurídico:
+
+- o prazo de retenção;
+- quem atende titulares.
+
+## Checklist para o time do Uruguai (produção)
+
+- [ ] PostgreSQL gerenciado com backup e ponto de restauração. Rodar `npx prisma migrate deploy` e `npm run db:seed` (sem `SEED_DEMO`).
+- [ ] O usuário do app **não** deve ser dono das tabelas, assim ele não consegue desligar os triggers. Aplicar as migrações com outro usuário.
+- [ ] Segredos (`APP_SECRET`, `AUTH_SECRET`, `CRON_SECRET`, OIDC) num cofre. Ver também `AUTH_DEV_LOGIN=false`.
+- [ ] App OIDC no IdP da Scanntech e preenchimento de `ADMIN_EMAILS`.
+- [ ] SMTP com SPF/DKIM no domínio remetente.
+- [ ] Liberação de saída para o Odoo e o agendamento da rotina de sincronização.
+- [ ] Certificado digital da empresa enviado pelo painel.
+- [ ] Dados da Scanntech de cada país (aba **Países**) e e-mails de cópia.
+- [ ] HTTPS, com o proxy repassando `X-Forwarded-For`, que é o IP gravado como evidência.
+- [ ] Revisão jurídica dos textos e da política de retenção.
+
+## Estrutura
+
+```
+prisma/            schema, migrações (inclui triggers de proteção), textos do termo, seed
+src/app/[pais]     formulário público
+src/app/validar    validação de autenticidade
+src/app/admin      painel (SSO)
+src/app/api        rotas públicas, admin, cron e auth
+src/lib            regras: termos, PDF, selo, Odoo, e-mail, auditoria, países
+tests/             testes unitários (vitest)
+```

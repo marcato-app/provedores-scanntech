@@ -1,0 +1,35 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: termos
+          POSTGRES_PASSWORD: termos
+          POSTGRES_DB: termos
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U termos" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://termos:termos@localhost:5432/termos
+      APP_SECRET: ci-somente-teste
+      AUTH_SECRET: ci-somente-teste
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npm test
+      - name: Migrações e seed
+        run: npx prisma migrate deploy && npx tsx prisma/seed.ts
+      - run: npm run build

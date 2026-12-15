@@ -1,0 +1,184 @@
+// Termos de Autorização para Compartilhamento de Dados (substitui o Clicksign)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TermoStatus {
+  RASCUNHO // dados preenchidos, ainda não assinado
+  AGUARDANDO_CODIGO // código de verificação enviado
+  ASSINADO
+  REVOGADO
+  EXPIRADO
+}
+
+enum Papel {
+  ADMIN // vê tudo e altera configurações e APIs
+  LEITOR // só consulta
+}
+
+enum TipoEmpresa {
+  INDUSTRIA
+  DISTRIBUIDOR
+}
+
+/// Um termo preenchido e (depois) assinado por um varejo.
+model Termo {
+  id              String      @id @default(uuid()) @db.Uuid
+  numero          Int         @unique @default(autoincrement())
+  pais            String      @db.VarChar(2) // br, mx, co, uy, ar, pe, cl
+  status          TermoStatus @default(RASCUNHO)
+  /// hash (HMAC) do token de acesso devolvido ao navegador de quem preenche
+  tokenHash       String
+
+  // Varejo
+  razaoSocial     String
+  docEmpresa      String // CNPJ, RFC, NIT, RUT, CUIT, RUC...
+  cidade          String
+  estado          String
+  compartilharEstoque Boolean
+
+  // Empresas autorizadas: [{ odooId?, nome, doc?, manual }]
+  distribuidores  Json
+  industrias      Json
+
+  // Responsável que assina
+  signatarioNome  String
+  signatarioEmail String
+  signatarioDoc   String // CPF, CURP, DNI...
+  signatarioCargo String
+  signatarioTelefone String?
+
+  // Texto do termo exatamente como foi exibido e aceito
+  modeloId        String      @db.Uuid
+  modelo          TermoModelo @relation(fields: [modeloId], references: [id])
+  textoRenderizado String
+  textoHash       String // SHA-256 do texto exibido
+
+  aceiteEm        DateTime?
+  assinadoEm      DateTime?
+  assinaturaIp    String?
+  assinaturaUserAgent String?
+  assinaturaGeo   Json? // { lat, lng, precisao } se a pessoa permitiu
+  /// hash do PDF do termo sem o manifesto (equivalente ao "hash do documento original")
+  hashOriginal    String?
+  /// hash do arquivo final entregue (termo + manifesto + selo)
+  hashFinal       String?     @unique
+  pdfFinal        Bytes?
+  seladoComCertificado Boolean @default(false)
+
+  revogadoEm      DateTime?
+  revogadoPor     String?
+  motivoRevogacao String?
+
+  expiraEm        DateTime
+  criadoEm        DateTime    @default(now())
+  atualizadoEm    DateTime    @updatedAt
+
+  codigos         CodigoVerificacao[]
+  eventos         EventoAuditoria[]
+
+  @@index([pais, status])
+  @@index([docEmpresa])
+  @@index([signatarioEmail])
+  @@index([criadoEm])
+}
+
+/// Código de verificação enviado por e-mail (guardado só como hash).
+model CodigoVerificacao {
+  id         String   @id @default(uuid()) @db.Uuid
+  termoId    String   @db.Uuid
+  termo      Termo    @relation(fields: [termoId], references: [id], onDelete: Cascade)
+  codigoHash String
+  destino    String
+  tentativas Int      @default(0)
+  usadoEm    DateTime?
+  expiraEm   DateTime
+  criadoEm   DateTime @default(now())
+
+  @@index([termoId])
+}
+
+/// Log de auditoria encadeado: cada evento guarda o hash do anterior.
+/// Qualquer alteração ou remoção de linha quebra a cadeia e é detectada.
+model EventoAuditoria {
+  id        BigInt   @id @default(autoincrement())
+  termoId   String?  @db.Uuid
+  termo     Termo?   @relation(fields: [termoId], references: [id])
+  tipo      String
+  ator      String // e-mail do signatário, do admin ou "sistema"
+  dados     Json
+  ip        String?
+  userAgent String?
+  criadoEm  DateTime @default(now())
+  hashAnterior String
+  hash      String   @unique
+
+  @@index([termoId])
+  @@index([tipo])
+  @@index([criadoEm])
+}
+
+/// Texto do termo por país, versionado. Um termo assinado aponta para a versão usada.
+model TermoModelo {
+  id        String   @id @default(uuid()) @db.Uuid
+  pais      String   @db.VarChar(2)
+  versao    Int
+  titulo    String
+  corpo     String
+  ativo     Boolean  @default(false)
+  criadoPor String
+  criadoEm  DateTime @default(now())
+  termos    Termo[]
+
+  @@unique([pais, versao])
+}
+
+/// Indústrias e distribuidores trazidos do Odoo para o autocomplete.
+model Empresa {
+  id          String      @id @default(uuid()) @db.Uuid
+  odooId      Int?
+  tipo        TipoEmpresa
+  pais        String      @db.VarChar(2)
+  nome        String
+  doc         String?
+  docBusca    String? // só letras e números, para pesquisar com ou sem pontuação
+  ativo       Boolean     @default(true)
+  origem      String      @default("odoo") // odoo | manual | demo
+  atualizadoEm DateTime   @updatedAt
+
+  @@unique([odooId, tipo, pais])
+  @@index([pais, tipo, nome])
+}
+
+/// Usuários internos (login pelo SSO Scanntech) com papel.
+model Usuario {
+  email     String   @id
+  nome      String?
+  papel     Papel    @default(LEITOR)
+  criadoPor String?
+  criadoEm  DateTime @default(now())
+  ultimoAcesso DateTime?
+}
+
+/// Configurações editáveis pelo admin (Odoo, SMTP, certificado, países).
+/// Valores secretos ficam criptografados (AES-256-GCM com APP_SECRET).
+model Configuracao {
+  chave        String   @id
+  valor        String
+  secreto      Boolean  @default(false)
+  atualizadoPor String?
+  atualizadoEm DateTime @updatedAt
+}
+
+/// Limite de requisições para as rotas públicas.
+model LimiteRequisicao {
+  chave    String   @id
+  contagem Int
+  janelaAte DateTime
+}

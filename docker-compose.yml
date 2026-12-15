@@ -1,0 +1,39 @@
+# Ambiente completo para teste: banco + migrações/seed + site.
+#   cp .env.example .env   (preencha os segredos)
+#   docker compose up --build
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: termos
+      POSTGRES_PASSWORD: termos
+      POSTGRES_DB: termos
+    volumes:
+      - dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U termos"]
+      interval: 5s
+      retries: 10
+
+  migrar:
+    build: { context: ., target: build }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://termos:termos@db:5432/termos
+    command: sh -c "npx prisma migrate deploy && npx tsx prisma/seed.ts"
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://termos:termos@db:5432/termos
+      MAIL_OUTBOX_DIR: /tmp/mail-outbox
+    ports:
+      - "3000:3000"
+    depends_on:
+      migrar: { condition: service_completed_successfully }
+
+volumes:
+  dados:

@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+.env
+.env.local
+*.p12
+*.pfx
+/tmp
+/mail-outbox
+coverage
+*.tsbuildinfo
+next-env.d.ts
