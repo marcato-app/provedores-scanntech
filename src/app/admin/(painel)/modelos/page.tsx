@@ -36,16 +36,16 @@ export default async function Modelos({ searchParams }: { searchParams: Promise<
       </nav>
       <div className="tabela-wrap secao">
         <table className="tabela">
-          <thead><tr><th>Versão</th><th>Título</th><th>Criada por</th><th>Em</th><th>Termos</th><th>Situação</th><th></th></tr></thead>
+          <thead><tr><th>Versão</th><th>Título</th><th>Criada por</th><th>Em</th><th>Termos assinados</th><th>Situação</th><th></th></tr></thead>
           <tbody>
             {versoes.map((m) => (
               <tr key={m.id}>
                 <td><Link href={`?pais=${pais.codigo}&ver=${m.id}`}>v{m.versao}</Link></td>
-                <td>{m.titulo}</td>
-                <td>{m.criadoPor}</td>
+                <td>{m.titulo.replace(/\s*\((Clicksign|BORRADOR)\)\s*$/i, "")}</td>
+                <td>{m.criadoPor === "seed" ? "Versão inicial" : m.criadoPor}</td>
                 <td>{fmt(m.criadoEm)}</td>
                 <td>{m._count.termos}</td>
-                <td>{m.ativo ? <span className="selo selo-ASSINADO">Publicada</span> : <span className="selo selo-EXPIRADO">Rascunho/antiga</span>}</td>
+                <td>{m.ativo ? <span className="selo selo-ASSINADO">Publicada</span> : <span className="selo selo-EXPIRADO">Não publicada</span>}</td>
                 <td>{!m.ativo && <form action={ativarModelo}><input type="hidden" name="id" value={m.id} /><button className="btn btn-sec btn-p">Publicar</button></form>}</td>
               </tr>
             ))}
@@ -55,14 +55,23 @@ export default async function Modelos({ searchParams }: { searchParams: Promise<
       <div className="detalhe-grade">
         <div className="cartao">
           <h2>Nova versão ({pais.nome})</h2>
-          <p className="ajuda">
-            Formato: <code># título</code>, <code>## seção</code>, <code>&gt; parágrafo recuado</code>, <code>- item</code>,
-            <code> [caixa] esquerda | direita</code>, <code>**negrito**</code>. Campos disponíveis:{" "}
-            {CAMPOS_MODELO.map((c) => <code key={c} style={{ marginRight: 4 }}>{`{{${c}}}`}</code>)}
-          </p>
+          <p className="ajuda">Edite o texto abaixo e salve como uma nova versão. A pré-visualização ao lado mostra como ele aparece para o varejo.</p>
+          <details className="avancado">
+            <summary>Guia de formatação e campos automáticos</summary>
+            <ul className="guia-formato">
+              <li><code># Texto</code> título do termo</li>
+              <li><code>## Texto</code> título de seção</li>
+              <li><code>**texto**</code> negrito</li>
+              <li><code>- texto</code> item de lista</li>
+              <li><code>&gt; texto</code> parágrafo recuado</li>
+              <li><code>[caixa] esquerda | direita</code> quadro com duas colunas</li>
+            </ul>
+            <p className="ajuda">Campos preenchidos automaticamente com os dados do formulário:</p>
+            <div className="campos-auto">{CAMPOS_MODELO.map((c) => <code key={c}>{`{{${c}}}`}</code>)}</div>
+          </details>
           <AcaoForm acao={salvarModelo}>
             <input type="hidden" name="pais" value={pais.codigo} />
-            <div className="campo"><label>Título interno</label><input name="titulo" defaultValue={visto?.titulo} /></div>
+            <div className="campo"><label>Nome da versão</label><input name="titulo" defaultValue={visto?.titulo} /></div>
             <div className="campo"><label>Texto</label><textarea className="editor" name="corpo" defaultValue={visto?.corpo} /></div>
             <label className="check"><input type="checkbox" name="ativar" /> Publicar já (passa a valer para os próximos preenchimentos)</label>
             <Enviar>Salvar como nova versão</Enviar>

@@ -4,6 +4,10 @@ import { exigirUsuario } from "@/lib/acesso";
 import { AcaoForm, Enviar } from "@/components/AcaoForm";
 import { removerUsuario, salvarUsuario } from "../../acoes";
 
+/** Quem incluiu o usuário, em linguagem de negócio. */
+const incluidoPor = (v: string | null) =>
+  !v ? "–" : v === "ADMIN_EMAILS" ? "Configuração do servidor" : v === "modo-teste" ? "Primeiro acesso" : v === "sso" ? "Login SSO" : v;
+
 const fmt = (d: Date | null) => (d ? d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) : "nunca");
 
 export default async function Usuarios() {
@@ -19,28 +23,29 @@ export default async function Usuarios() {
       </p>
       <div className="detalhe-grade">
         <div className="cartao">
-          <h2>Adicionar ou alterar</h2>
+          <h2>Dar acesso</h2>
+          <p className="ajuda">Para mudar o papel de alguém, informe o mesmo e-mail com o novo perfil.</p>
           <AcaoForm acao={salvarUsuario}>
             <div className="campo"><label>E-mail Scanntech</label><input name="email" type="email" required /></div>
-            <div className="campo"><label>Papel</label><select name="papel"><option value="LEITOR">Leitor</option><option value="ADMIN">Administrador</option></select></div>
+            <div className="campo"><label>Perfil</label><select name="papel"><option value="LEITOR">Leitor</option><option value="ADMIN">Administrador</option></select></div>
             <Enviar>Salvar</Enviar>
           </AcaoForm>
         </div>
       </div>
       <div className="tabela-wrap" style={{ marginTop: 16 }}>
         <table className="tabela">
-          <thead><tr><th>E-mail</th><th>Nome</th><th>Papel</th><th>Último acesso</th><th>Incluído por</th><th></th></tr></thead>
+          <thead><tr><th>E-mail</th><th>Nome</th><th>Perfil</th><th>Último acesso</th><th>Incluído por</th><th></th></tr></thead>
           <tbody>
             {usuarios.map((u) => (
               <tr key={u.email}>
                 <td>{u.email}</td>
                 <td>{u.nome ?? "–"}</td>
-                <td>{u.papel === Papel.ADMIN ? "Administrador" : "Leitor"}{fixos.includes(u.email) && " (fixo)"}</td>
+                <td>{u.papel === Papel.ADMIN ? <span className="pilula pilula-azul">Administrador</span> : <span className="pilula">Leitor</span>}</td>
                 <td>{fmt(u.ultimoAcesso)}</td>
-                <td>{u.criadoPor ?? "–"}</td>
+                <td className="sec">{incluidoPor(u.criadoPor)}</td>
                 <td>
-                  {u.email !== eu.email && !fixos.includes(u.email) && (
-                    <form action={removerUsuario}><input type="hidden" name="email" value={u.email} /><button className="btn btn-sec btn-p">Remover</button></form>
+                  {fixos.includes(u.email) ? <span className="sec" title="Definido na configuração do servidor">Permanente</span> : u.email !== eu.email && (
+                    <form action={removerUsuario}><input type="hidden" name="email" value={u.email} /><button className="btn btn-link btn-p texto-perigo">Remover</button></form>
                   )}
                 </td>
               </tr>

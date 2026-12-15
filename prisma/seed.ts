@@ -16,7 +16,7 @@ async function main() {
       data: {
         pais,
         versao: 1,
-        titulo: pais === "br" ? "Autorização para compartilhamento de dados (Clicksign)" : "Autorización para compartir datos (BORRADOR)",
+        titulo: pais === "br" ? "Autorização para compartilhamento de dados" : "Autorización para compartir datos",
         corpo: pais === "br" ? br : es,
         ativo: true,
         criadoPor: "seed",

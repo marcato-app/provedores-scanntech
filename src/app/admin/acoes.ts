@@ -97,6 +97,14 @@ export async function salvarConfiguracoes(_: Retorno | null, f: FormData): Promi
   const alteradas: string[] = [];
   for (const chave of Object.keys(CHAVES) as ChaveConfig[]) {
     if (chave === "certificadoP12" || chave === "certificadoSenha") continue; // tela própria
+    // países do Odoo chegam como caixas de seleção (marcador indica que o campo estava no formulário)
+    if (chave === "odooPaises" && f.has("odooPaises__form")) {
+      const lista = f.getAll("odooPaises").map(String).filter((p) => (CODIGOS_PAIS as string[]).includes(p));
+      if (!lista.length) return { ok: false, mensagem: "Marque pelo menos um país atendido por este Odoo." };
+      await gravarConfig(chave, lista.join(","), u.email);
+      alteradas.push(chave);
+      continue;
+    }
     if (!f.has(chave)) continue;
     const valor = s(f, chave);
     if (CHAVES[chave].secreto && valor === "") continue; // vazio = manter o atual
@@ -120,6 +128,17 @@ export async function salvarConfiguracoes(_: Retorno | null, f: FormData): Promi
   await log("config.alterada", u.email, { chaves: alteradas });
   revalidatePath("/admin/configuracoes");
   return { ok: true, mensagem: alteradas.length ? "Configurações salvas." : "Nada para salvar." };
+}
+
+/** Remove uma senha/chave guardada (botão "Remover" ao lado do campo). */
+export async function removerSegredo(_: Retorno | null, f: FormData): Promise<Retorno> {
+  const u = await exigirUsuarioApi(Papel.ADMIN);
+  const chave = s(f, "chave");
+  if (chave !== "odooChave" && chave !== "smtpSenha") return { ok: false, mensagem: "Campo inválido." };
+  await gravarConfig(chave, "", u.email);
+  await log("config.alterada", u.email, { chaves: [`${chave} (apagada)`] });
+  revalidatePath("/admin/configuracoes");
+  return { ok: true, mensagem: chave === "odooChave" ? "Chave do Odoo removida." : "Senha do e-mail removida." };
 }
 
 export async function acaoTestarOdoo(): Promise<Retorno> {

@@ -6,7 +6,7 @@ import { registrarEvento } from "@/lib/auditoria";
 import { origemDaRequisicao } from "@/lib/requisicao";
 import { PAISES, obterPais } from "@/lib/paises";
 import { paraHtml } from "@/lib/modelo";
-import { fmtData, infoEvento, navegadorCurto } from "@/lib/eventos";
+import { fmtData, infoEvento, navegadorCurto, nomeAtor, resumoEvento } from "@/lib/eventos";
 import type { EmpresaEscolhida } from "@/lib/termos";
 import { AcaoForm, Enviar } from "@/components/AcaoForm";
 import { Icone } from "@/components/admin/Icone";
@@ -31,8 +31,8 @@ export default async function DetalheTermo({ params }: { params: Promise<{ id: s
   const distribuidores = t.distribuidores as unknown as EmpresaEscolhida[];
   const geo = t.assinaturaGeo as { lat: number; lng: number; precisao?: number } | null;
   const assinado = t.status === TermoStatus.ASSINADO || t.status === TermoStatus.REVOGADO;
-  const eventos = t.eventos.filter((e) => e.tipo !== "admin.consultou");
-  const consultas = t.eventos.filter((e) => e.tipo === "admin.consultou").length + 1;
+  // consultas no painel e leituras pela API ficam no log de auditoria, não na linha do tempo
+  const eventos = t.eventos.filter((e) => e.tipo !== "admin.consultou" && e.tipo !== "api.consulta");
 
   return (
     <>
@@ -100,7 +100,7 @@ export default async function DetalheTermo({ params }: { params: Promise<{ id: s
           <details className="bloco recolhivel">
             <summary>
               <span><Icone nome="termos" tamanho={17} /> Texto que foi aceito</span>
-              <small>Versão {t.modelo.versao} · {t.modelo.pais.toUpperCase()}</small>
+              <small>Versão {t.modelo.versao}</small>
             </summary>
             <div className="bloco-corpo">
               <div className="termo-texto" dangerouslySetInnerHTML={{ __html: paraHtml(t.textoRenderizado) }} />
@@ -146,22 +146,20 @@ export default async function DetalheTermo({ params }: { params: Promise<{ id: s
             <ol className="tempo">
               {eventos.map((e) => {
                 const i = infoEvento(e.tipo);
-                const dados = e.dados as Record<string, unknown>;
+                const resumo = resumoEvento(e.tipo, e.dados);
                 return (
                   <li key={e.id.toString()} className={`tom-${i.tom}`}>
                     <span className="tempo-ico"><Icone nome={i.icone} tamanho={13} /></span>
                     <div>
                       <strong>{i.rotulo}</strong>
-                      <span className="sec">{fmtData(e.criadoEm, true)} · {e.ator === "sistema" ? "sistema" : e.ator}</span>
-                      {Object.keys(dados).length > 0 && (
-                        <details className="tecnico"><summary>dados</summary><pre>{JSON.stringify(dados, null, 1)}</pre></details>
-                      )}
+                      <span className="sec">{fmtData(e.criadoEm, true)} · {nomeAtor(e.ator)}</span>
+                      {resumo && <span className="sec">{resumo}</span>}
                     </div>
                   </li>
                 );
               })}
             </ol>
-            <p className="sec" style={{ margin: "10px 0 0" }}>Consultado {consultas} {consultas === 1 ? "vez" : "vezes"} no painel.</p>
+            <a className="btn-link-azul" href={`/admin/auditoria?termo=${t.numero}`}>Ver registro completo no log de auditoria</a>
           </Bloco>
 
           {t.status === TermoStatus.ASSINADO && (
@@ -169,7 +167,8 @@ export default async function DetalheTermo({ params }: { params: Promise<{ id: s
               <AcaoForm acao={reenviarPdf}>
                 <input type="hidden" name="id" value={t.id} />
                 <label className="rot" htmlFor="para">Reenviar o PDF por e-mail</label>
-                <input id="para" name="para" className="inp" placeholder="Vazio = signatário e cópias do país" />
+                <p className="sec" style={{ margin: "0 0 8px", fontSize: "0.8rem" }}>Sem preencher, vai para o signatário e para os destinatários de cópia do país.</p>
+                <input id="para" name="para" className="inp" placeholder="Opcional: outro e-mail" />
                 <Enviar className="btn btn-sec btn-cheio"><Icone nome="email" tamanho={15} /> Reenviar PDF</Enviar>
               </AcaoForm>
               {u.papel === Papel.ADMIN && (
@@ -202,7 +201,7 @@ function ListaEmpresas({ lista }: { lista: EmpresaEscolhida[] }) {
             <strong>{e.nome}</strong>
             {e.doc && <span className="sec">{e.doc}</span>}
           </div>
-          {e.manual ? <Pilula tom="amarelo">digitado à mão</Pilula> : e.odooId ? <Pilula>Odoo #{e.odooId}</Pilula> : null}
+          {e.manual ? <Pilula tom="amarelo">Informado pelo varejo</Pilula> : e.odooId ? <Pilula tom="verde">Cadastro Odoo</Pilula> : null}
         </li>
       ))}
     </ul>

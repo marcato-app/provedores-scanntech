@@ -67,3 +67,40 @@ export const fmtData = (d: Date | null | undefined, comSegundos = false) =>
 
 export const fmtDia = (d: Date | null | undefined) =>
   d ? d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "–";
+
+/** Nome legível de quem fez a ação no log. */
+export function nomeAtor(ator: string): string {
+  if (ator === "sistema") return "Sistema";
+  if (ator.startsWith("api:")) return `Integração ${ator.slice(4)}`;
+  return ator;
+}
+
+const lista = (v: unknown) => (Array.isArray(v) ? v.join(", ") : typeof v === "string" ? v : "");
+
+/** Uma linha curta e legível com o principal de cada evento (sem JSON). */
+export function resumoEvento(tipo: string, dados: unknown): string | null {
+  const d = (dados ?? {}) as Record<string, unknown>;
+  switch (tipo) {
+    case "codigo.enviado":
+    case "codigo.validado":
+      return d.destino ? `Para ${d.destino}` : null;
+    case "codigo.invalido":
+      return d.tentativa ? `Tentativa ${d.tentativa}` : null;
+    case "codigo.falha_envio":
+    case "email.falha":
+      return "O envio não foi concluído. Tente reenviar.";
+    case "email.pdf_enviado":
+      return d.para ? `Para ${lista(d.para)}` : null;
+    case "termo.revogado":
+      return d.motivo ? `Motivo: ${d.motivo}` : null;
+    case "termo.assinado":
+      return d.selado ? "PDF com selo digital" : null;
+    case "pdf.baixado":
+      return d.por === "signatario" ? "Pelo signatário" : d.por === "painel" ? "Pelo painel" : null;
+    case "webhook.enviado":
+    case "webhook.falha":
+      return d.webhook ? `Destino: ${d.webhook}` : null;
+    default:
+      return null;
+  }
+}

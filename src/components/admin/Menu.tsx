@@ -76,9 +76,6 @@ export function Menu({ email, nome, admin, recolhidoInicial }: { email: string; 
           <input name="q" placeholder="Buscar termo, CNPJ, e-mail…" aria-label="Buscar termos" />
         </form>
         <div className="adm-barra-dir">
-          <a href="/validar" target="_blank" className="adm-barra-btn adm-some-celular" title="Conferir autenticidade" aria-label="Conferir autenticidade">
-            <Icone nome="ok" tamanho={20} />
-          </a>
           <span className="adm-avatar" title={`${nome || email} · ${admin ? "Administrador" : "Leitor"}`}>{iniciais}</span>
           <form action={sair}>
             <button className="adm-barra-btn" title="Sair" aria-label="Sair"><Icone nome="sair" tamanho={20} /></button>

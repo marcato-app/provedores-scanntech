@@ -420,3 +420,31 @@
 .adm .form-api .grade-3 { grid-template-columns: 2fr 1fr; }
 .adm .doc-api td.mono { white-space: nowrap; word-break: normal; }
 @media (max-width: 760px) { .adm .form-api .grade-3 { grid-template-columns: 1fr; } .adm .doc-api td.mono { white-space: normal; } }
+
+/* ---------- configurações ---------- */
+.adm .remover-segredo { margin-top: 10px; padding-top: 12px; border-top: 1px solid #eef0f3; }
+.adm .remover-segredo .alerta { margin-bottom: 8px; }
+.adm .texto-perigo { color: #b42318 !important; padding: 0; }
+.adm .texto-perigo:hover { text-decoration: underline; }
+.adm .campo label .pilula { margin-left: 6px; vertical-align: 1px; }
+.adm details.avancado { border: 1px solid #eef0f3; border-radius: 10px; padding: 12px 14px; margin: 4px 0 18px; background: #fafbfc; }
+.adm details.avancado > summary { cursor: pointer; font-size: 0.86rem; font-weight: 600; color: #475467; }
+.adm details.avancado[open] > summary { margin-bottom: 8px; }
+.adm details.avancado textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.78rem; }
+.adm .status-lista { margin: 0; }
+.adm .status-lista > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eef0f3; }
+.adm .status-lista dt { color: var(--a-sec); font-size: 0.86rem; }
+.adm .status-lista dd { margin: 0; font-weight: 600; font-size: 0.9rem; text-align: right; }
+.adm .status-lista .bandeiras-linha { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.adm .status-lista .bandeiras-linha span { display: inline-flex; align-items: center; gap: 5px; }
+.adm .abas a { display: inline-flex; align-items: center; gap: 6px; }
+.adm input.arquivo { padding: 8px; background: #fafbfc; border-style: dashed; cursor: pointer; }
+.adm input.arquivo::file-selector-button { font: inherit; font-size: 0.84rem; font-weight: 600; border: 1px solid var(--a-borda-forte); background: #fff; color: #344054; border-radius: 6px; padding: 6px 12px; margin-right: 12px; cursor: pointer; }
+.adm .cartao h3 { margin-top: 20px; font-size: 0.92rem; }
+.adm .guia-formato { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 16px; font-size: 0.84rem; color: #475467; }
+.adm .guia-formato code, .adm .campos-auto code { background: #eef2f7; padding: 1px 6px; border-radius: 4px; font-size: 0.78rem; margin-right: 6px; }
+.adm .campos-auto { display: flex; flex-wrap: wrap; gap: 6px; }
+.adm .campos-auto code { margin: 0; }
+.adm .btn-link-azul { display: inline-block; margin-top: 10px; font-size: 0.84rem; font-weight: 600; color: var(--a-azul); text-decoration: none; }
+.adm .btn-link-azul:hover { text-decoration: underline; }
+.tab-log td[data-r="Detalhes"] .tecnico > summary { color: #98a2b3; font-weight: 500; font-size: 0.74rem; }
