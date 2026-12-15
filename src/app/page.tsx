@@ -1,4 +1,5 @@
 import { Topo, Rodape } from "@/components/Topo";
+import { Hero } from "@/components/Hero";
 
 export const metadata = { title: "Scanntech · Autorização para compartilhamento de dados" };
 
@@ -6,10 +7,12 @@ export default function Inicio() {
   return (
     <>
       <Topo />
-      <main className="container" style={{ padding: "64px 24px 80px", maxWidth: 720 }}>
-        <h1>Autorização para compartilhamento de dados</h1>
-        <p>Para preencher o termo, use o link que a Scanntech enviou para a sua loja.</p>
-        <p>Para completar el documento, use el enlace que Scanntech envió a su tienda.</p>
+      <Hero curto sobretitulo="Scanntech" titulo="Autorização para compartilhamento de dados" sub="Autorización para compartir datos" />
+      <main className="pagina-simples">
+        <div className="cartao-form">
+          <p><strong>Para preencher o termo, use o link que a Scanntech enviou para a sua loja.</strong></p>
+          <p style={{ margin: 0 }}>Para completar el documento, use el enlace que Scanntech envió a su tienda.</p>
+        </div>
       </main>
       <Rodape />
     </>

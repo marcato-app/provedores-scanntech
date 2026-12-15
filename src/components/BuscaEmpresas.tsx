@@ -142,7 +142,7 @@ export function BuscaEmpresas({ pais, tipo, rotulo, rotuloDoc, valor, onChange, 
           <div style={{ display: "flex", gap: 8 }}>
             <button
               type="button"
-              className="botao botao-escuro"
+              className="botao botao-primario"
               disabled={manual.nome.trim().length < 2}
               onClick={() => {
                 onChange([...valor, { nome: manual.nome.trim(), doc: manual.doc.trim() || null, manual: true }]);

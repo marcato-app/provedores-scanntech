@@ -88,10 +88,10 @@ export const escHtml = esc;
 export function layoutEmail(titulo: string, corpo: string): string {
   return `<div style="background:#f4f6f8;padding:24px 0;font-family:Sora,Arial,Helvetica,sans-serif;color:#4a4a49">
   <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden">
-    <div style="background:#005ca9;padding:18px 24px;color:#ffffff;font-size:20px;font-weight:bold">scanntech</div>
-    <div style="height:6px;background:#fac500"></div>
+    <div style="background:#054fe1;padding:18px 24px;color:#ffffff;font-size:20px;font-weight:bold">scanntech</div>
+    <div style="height:6px;background:#ff6e3b"></div>
     <div style="padding:24px">
-      <h1 style="font-size:20px;color:#005ca9;margin:0 0 16px">${esc(titulo)}</h1>
+      <h1 style="font-size:20px;color:#054fe1;margin:0 0 16px">${esc(titulo)}</h1>
       ${corpo}
     </div>
     <div style="padding:16px 24px;font-size:12px;color:#8a8a8a;border-top:1px solid #eeeeee">Mensagem automática. Não responda este e-mail.</div>

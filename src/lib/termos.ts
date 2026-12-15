@@ -277,7 +277,7 @@ export async function enviarCodigo(id: string, token: string, origem: Origem) {
         pt ? "Código para assinar o termo" : "Código para firmar el documento",
         `<p>${pt ? "Olá" : "Hola"}, ${escHtml(t.signatarioNome)}.</p>
          <p>${pt ? "Seu código para assinar o Termo de Autorização de" : "Su código para firmar la Autorización de"} <strong>${escHtml(t.razaoSocial)}</strong>:</p>
-         <p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#005ca9;margin:16px 0">${codigo}</p>
+         <p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#054fe1;margin:16px 0">${codigo}</p>
          <p>${pt ? `Ele vale por ${VALIDADE_CODIGO_MIN} minutos. Se você não pediu este código, ignore esta mensagem.` : `Es válido por ${VALIDADE_CODIGO_MIN} minutos. Si usted no lo solicitó, ignore este mensaje.`}</p>`,
       ),
     });
@@ -483,7 +483,7 @@ export async function enviarPdfAssinado(id: string, ator: string, apenasPara?: s
            <tr><td style="padding:6px 0;color:#8a8a8a">${pt ? "Indústrias" : "Industrias"}</td><td style="padding:6px 0">${escHtml(lista(t.industrias))}</td></tr>
          </table>
          <p style="font-size:12px;color:#8a8a8a;word-break:break-all">${pt ? "Código de verificação" : "Código de verificación"} (SHA-256): ${t.hashFinal}</p>
-         <p><a href="${appUrl}/validar" style="display:inline-block;background:#fac500;color:#4a4a49;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">${pt ? "Conferir autenticidade" : "Verificar autenticidad"}</a></p>`,
+         <p><a href="${appUrl}/validar" style="display:inline-block;background:#054fe1;color:#ffffff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">${pt ? "Conferir autenticidade" : "Verificar autenticidad"}</a></p>`,
       ),
       anexos: [{ nome: nomeArquivo(t, pais.idioma), conteudo: t.pdfFinal, tipo: "application/pdf" }],
     });

@@ -7,6 +7,7 @@ const pt = {
     "Preencha os dados abaixo para autorizar a Scanntech a compartilhar os dados de vendas (e, se você quiser, de estoque) da sua loja com as indústrias e distribuidores que você escolher. Não precisa de login nem de cadastro.",
   passos: ["Dados", "Revisão do termo", "Assinatura"],
   comoFunciona: "Como funciona",
+  selos: ["Sem login nem cadastro", "Assinatura confirmada por e-mail", "PDF com verificação de autenticidade"],
   comoFuncionaItens: [
     ["Você preenche", "Dados da loja, do responsável e quem pode ver os dados."],
     ["Você lê o termo", "O texto completo aparece já com os seus dados, antes de assinar."],
@@ -91,6 +92,7 @@ const es: typeof pt = {
     "Complete los datos a continuación para autorizar a Scanntech a compartir los datos de ventas (y, si lo desea, de inventario) de su tienda con las industrias y distribuidores que elija. No necesita usuario ni registro.",
   passos: ["Datos", "Revisión", "Firma"],
   comoFunciona: "Cómo funciona",
+  selos: ["Sin login ni registro", "Firma confirmada por e-mail", "PDF con verificación de autenticidad"],
   comoFuncionaItens: [
     ["Usted completa", "Datos de la tienda, del responsable y quién puede ver los datos."],
     ["Usted lee el documento", "El texto completo aparece con sus datos, antes de firmar."],

@@ -14,9 +14,9 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
     <div className="entrar">
       <div className="cartao">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-scanntech-azul.svg" alt="" width={48} height={48} />
-        <h1 style={{ fontSize: "1.3rem", marginTop: 10 }}>Termos de Autorização</h1>
-        <p style={{ fontSize: "0.9rem" }}>Painel interno Scanntech</p>
+        <img src="/marca/scanntech.svg" alt="Scanntech" width={180} height={28} style={{ height: 28, width: "auto" }} />
+        <h1 style={{ fontSize: "1.25rem", margin: "22px 0 4px" }}>Termos de Autorização</h1>
+        <p style={{ fontSize: "0.9rem", color: "var(--cinza)" }}>Painel interno</p>
         {error && <div className="alerta alerta-erro">Acesso negado. Use sua conta Scanntech.</div>}
         {sso.map((p) => (
           <form key={p.id} action={entrar.bind(null, p.id)}>
@@ -35,7 +35,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
               <label htmlFor="email">E-mail</label>
               <input id="email" name="email" type="email" defaultValue="admin@scanntech.com" required />
             </div>
-            <button className="botao botao-escuro" style={{ width: "100%" }}>Entrar sem SSO</button>
+            <button className="botao botao-primario" style={{ width: "100%" }}>Entrar sem SSO</button>
           </form>
         )}
       </div>

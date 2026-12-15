@@ -8,10 +8,24 @@ import { Icone } from "./Icone";
 
 interface Item { href: string; rotulo: string; icone: string; externo?: boolean }
 
-export function Menu({ email, nome, admin }: { email: string; nome: string | null; admin: boolean }) {
+/**
+ * Barra azul no topo + menu lateral (padrão dos sistemas internos Scanntech).
+ * No computador, o botão ☰ recolhe o menu e deixa só os ícones (preferência guardada em cookie).
+ * No celular, o menu abre como gaveta.
+ */
+export function Menu({ email, nome, admin, recolhidoInicial }: { email: string; nome: string | null; admin: boolean; recolhidoInicial: boolean }) {
   const caminho = usePathname();
   const [aberto, setAberto] = useState(false);
+  const [recolhido, setRecolhido] = useState(recolhidoInicial);
   useEffect(() => setAberto(false), [caminho]);
+
+  function alternar() {
+    if (window.matchMedia("(max-width: 900px)").matches) return setAberto((a) => !a);
+    const novo = !recolhido;
+    setRecolhido(novo);
+    document.querySelector(".adm")?.classList.toggle("recolhido", novo);
+    document.cookie = `adm_menu=${novo ? "recolhido" : "aberto"}; path=/admin; max-age=31536000; samesite=lax`;
+  }
 
   const grupos: { titulo: string; itens: Item[] }[] = [
     {
@@ -47,31 +61,39 @@ export function Menu({ email, nome, admin }: { email: string; nome: string | nul
   return (
     <>
       <header className="adm-barra">
-        <button type="button" className="adm-icone-btn" aria-label="Abrir menu" onClick={() => setAberto(true)}>
-          <Icone nome="menu" tamanho={22} />
-        </button>
-        <Link href="/admin" className="adm-marca">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-scanntech-azul.svg" alt="" width={26} height={26} />
-          <span>Termos</span>
-        </Link>
-        <span className="adm-avatar" title={email}>{iniciais}</span>
+        <div className="adm-barra-esq">
+          <button type="button" className="adm-barra-btn" aria-label={recolhido ? "Expandir menu" : "Recolher menu"} title="Menu" onClick={alternar}>
+            <Icone nome="menu" tamanho={22} />
+          </button>
+          <Link href="/admin" className="adm-barra-marca">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/marca/scanntech-branco.svg" alt="Scanntech" width={128} height={20} />
+            <span>Termos</span>
+          </Link>
+        </div>
+        <form action="/admin" className="adm-barra-busca" role="search">
+          <Icone nome="busca" tamanho={17} />
+          <input name="q" placeholder="Buscar termo, CNPJ, e-mail…" aria-label="Buscar termos" />
+        </form>
+        <div className="adm-barra-dir">
+          <a href="/validar" target="_blank" className="adm-barra-btn adm-some-celular" title="Conferir autenticidade" aria-label="Conferir autenticidade">
+            <Icone nome="ok" tamanho={20} />
+          </a>
+          <span className="adm-avatar" title={`${nome || email} · ${admin ? "Administrador" : "Leitor"}`}>{iniciais}</span>
+          <form action={sair}>
+            <button className="adm-barra-btn" title="Sair" aria-label="Sair"><Icone nome="sair" tamanho={20} /></button>
+          </form>
+        </div>
       </header>
 
       {aberto && <div className="adm-veu" onClick={() => setAberto(false)} />}
       <aside className={`adm-lateral ${aberto ? "aberto" : ""}`}>
-        <div className="adm-lateral-topo">
-          <Link href="/admin" className="adm-marca">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-scanntech-azul.svg" alt="" width={30} height={30} />
-            <span>
-              scanntech
-              <small>Termos de Autorização</small>
-            </span>
-          </Link>
-          <button type="button" className="adm-icone-btn adm-so-celular" aria-label="Fechar menu" onClick={() => setAberto(false)}>
-            <Icone nome="fechar" tamanho={20} />
-          </button>
+        <div className="adm-modulo" title="Termos de Autorização">
+          <span className="adm-modulo-ico"><Icone nome="termos" tamanho={18} /></span>
+          <span className="adm-modulo-txt">
+            Termos de Autorização
+            <small>{nome || email.split("@")[0]} · {admin ? "Administrador" : "Leitor"}</small>
+          </span>
         </div>
         <nav>
           {grupos.map((g) => (
@@ -81,27 +103,18 @@ export function Menu({ email, nome, admin }: { email: string; nome: string | nul
                 <Link
                   key={i.href}
                   href={i.href}
+                  title={i.rotulo}
                   target={i.externo ? "_blank" : undefined}
                   className={`adm-link ${!i.externo && ativo(i.href) ? "ativo" : ""}`}
                 >
-                  <Icone nome={i.icone} />
-                  <span>{i.rotulo}</span>
+                  <Icone nome={i.icone} tamanho={19} />
+                  <span className="adm-link-txt">{i.rotulo}</span>
                   {i.externo && <Icone nome="externo" tamanho={13} className="ico adm-link-ext" />}
                 </Link>
               ))}
             </div>
           ))}
         </nav>
-        <div className="adm-usuario">
-          <span className="adm-avatar">{iniciais}</span>
-          <div className="adm-usuario-txt">
-            <strong title={email}>{nome || email.split("@")[0]}</strong>
-            <small>{admin ? "Administrador" : "Leitor"}</small>
-          </div>
-          <form action={sair}>
-            <button className="adm-icone-btn" title="Sair" aria-label="Sair"><Icone nome="sair" /></button>
-          </form>
-        </div>
       </aside>
     </>
   );

@@ -5,7 +5,7 @@ import { LOGO_PATHS } from "./logo";
 const A4: [number, number] = [595.28, 841.89];
 const MARGEM = 56;
 const LARGURA = A4[0] - MARGEM * 2;
-const AZUL = rgb(0, 0.36, 0.66);
+const AZUL = rgb(0.02, 0.31, 0.88); // #054FE1
 const CINZA = rgb(0.29, 0.29, 0.29);
 const CINZA_CLARO = rgb(0.55, 0.55, 0.55);
 const PRETO = rgb(0, 0, 0);

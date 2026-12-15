@@ -5,6 +5,7 @@ import { lerConfigPais } from "@/lib/config";
 import { TEXTOS } from "@/lib/textos";
 import { Topo, Rodape } from "@/components/Topo";
 import { Formulario } from "@/components/Formulario";
+import { Hero } from "@/components/Hero";
 
 export const dynamic = "force-dynamic";
 
@@ -23,23 +24,22 @@ export default async function PaginaPais({ params }: { params: Promise<{ pais: s
   return (
     <>
       <Topo paisAtual={pais.codigo} />
+      <Hero sobretitulo={`Scanntech · ${pais.nome}`} titulo={t.tituloPagina} sub={t.subtitulo} intro={t.introducao} selos={t.selos} />
       <div className="pagina">
         <aside className="lateral">
-          <h1>{t.tituloPagina}</h1>
-          <h3 style={{ color: "var(--cinza)", fontWeight: 600 }}>{t.subtitulo}</h3>
-          <p className="intro">{t.introducao}</p>
-          <h3>{t.comoFunciona}</h3>
-          <ol className="passos-info">
-            {t.comoFuncionaItens.map(([titulo, texto]) => (
-              <li key={titulo}>
-                <strong>{titulo}</strong> – {texto}
-              </li>
-            ))}
-          </ol>
+          <div className="painel-info">
+            <h3>{t.comoFunciona}</h3>
+            <ol className="passos-info">
+              {t.comoFuncionaItens.map(([titulo, texto]) => (
+                <li key={titulo}>
+                  <strong>{titulo}</strong> {texto}
+                </li>
+              ))}
+            </ol>
+          </div>
           {(cfg.contatoEmail || cfg.contatoTelefone) && (
             <div className="contato">
               <strong>{t.duvidas}</strong>
-              <br />
               {cfg.contatoEmail && <a href={`mailto:${cfg.contatoEmail}`}>{cfg.contatoEmail}</a>}
               {cfg.contatoEmail && cfg.contatoTelefone && <br />}
               {cfg.contatoTelefone}

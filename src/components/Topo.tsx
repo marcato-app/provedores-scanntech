@@ -12,8 +12,7 @@ export function Topo({ paisAtual }: { paisAtual?: CodigoPais }) {
       <div className="container">
         <span className="marca" aria-label="Scanntech">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-scanntech-azul.svg" alt="" />
-          <span>scanntech</span>
+          <img src="/marca/scanntech.svg" alt="Scanntech" width={164} height={26} />
         </span>
         {pais && (
           <span className="topo-pais">

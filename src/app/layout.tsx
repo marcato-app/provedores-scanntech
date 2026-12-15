@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { Sora } from "next/font/google";
+import { Montserrat } from "next/font/google";
 import { connection } from "next/server";
 import "./globals.css";
 
-const sora = Sora({ subsets: ["latin", "latin-ext"], variable: "--fonte-sora", display: "swap" });
+// Montserrat: alternativa livre à Gotham (fonte da marca, que exige licença própria para web)
+const fonte = Montserrat({ subsets: ["latin", "latin-ext"], variable: "--fonte-marca", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Scanntech · Autorização para compartilhamento de dados",
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   await connection(); // toda página é gerada na hora, com o nonce da política de segurança (CSP)
   return (
-    <html lang="pt-BR" className={sora.variable}>
+    <html lang="pt-BR" className={fonte.variable}>
       <body>{children}</body>
     </html>
   );

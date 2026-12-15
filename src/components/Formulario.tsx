@@ -275,7 +275,7 @@ export function Formulario({ pais }: { pais: PaisProps }) {
   );
 
   return (
-    <div className="cartao-amarelo" ref={topo}>
+    <div className="cartao-form" ref={topo}>
       {etapa < 3 && (
         <div className="etapas" aria-label="Etapas">
           {t.passos.map((p, i) => (
@@ -382,7 +382,7 @@ export function Formulario({ pais }: { pais: PaisProps }) {
 
           <div className="acoes">
             <span />
-            <button type="submit" className="botao botao-escuro" disabled={ocupado}>
+            <button type="submit" className="botao botao-primario" disabled={ocupado}>
               {ocupado ? t.aguarde : t.continuar} →
             </button>
           </div>
@@ -410,7 +410,7 @@ export function Formulario({ pais }: { pais: PaisProps }) {
             <button type="button" className="botao botao-claro" onClick={() => irPara(0)}>
               ← {t.voltar}
             </button>
-            <button type="button" className="botao botao-escuro" disabled={!aceiteTermo || !aceitePrivacidade || ocupado} onClick={enviarCodigo}>
+            <button type="button" className="botao botao-primario" disabled={!aceiteTermo || !aceitePrivacidade || ocupado} onClick={enviarCodigo}>
               {ocupado ? t.enviando : t.enviarCodigo}
             </button>
           </div>
@@ -455,7 +455,7 @@ export function Formulario({ pais }: { pais: PaisProps }) {
       {etapa === 3 && final && (
         <div className="sucesso">
           <div className="icone" aria-hidden>
-            ✅
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
           </div>
           <h2 style={{ color: "#000" }}>{t.assinado}</h2>
           <p>{t.assinadoAjuda(final.email)}</p>
@@ -467,7 +467,7 @@ export function Formulario({ pais }: { pais: PaisProps }) {
           <p style={{ fontSize: "0.85rem", marginBottom: 4 }}>{t.hashDocumento}</p>
           <div className="hash">{final.hashFinal}</div>
           <div className="acoes" style={{ justifyContent: "center" }}>
-            <button type="button" className="botao botao-escuro" onClick={baixarPdf}>
+            <button type="button" className="botao botao-primario" onClick={baixarPdf}>
               ⬇ {t.baixarPdf}
             </button>
             <a className="botao botao-borda" href="/validar">

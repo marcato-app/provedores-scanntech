@@ -50,13 +50,13 @@ export function Validador() {
 
   return (
     <div>
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, fontSize: "0.85rem" }}>
-        <button className="botao botao-claro" onClick={() => setIdioma("pt")} disabled={idioma === "pt"}>Português</button>
-        <button className="botao botao-claro" onClick={() => setIdioma("es")} disabled={idioma === "es"}>Español</button>
-      </div>
-      <h1>{t.validarTitulo}</h1>
-      <p>{t.validarAjuda}</p>
-      <form className="cartao-amarelo" onSubmit={conferir}>
+      <form className="cartao-form" onSubmit={conferir}>
+        <div className="idiomas">
+          <button type="button" className={idioma === "pt" ? "ativo" : ""} onClick={() => setIdioma("pt")}>Português</button>
+          <button type="button" className={idioma === "es" ? "ativo" : ""} onClick={() => setIdioma("es")}>Español</button>
+        </div>
+        <h2>{t.validarTitulo}</h2>
+        <p className="ajuda" style={{ margin: "0 0 20px" }}>{t.validarAjuda}</p>
         <div className="campo">
           <label htmlFor="v-arq">{t.arquivoPdf}</label>
           <input id="v-arq" type="file" accept="application/pdf" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
@@ -65,7 +65,7 @@ export function Validador() {
           <label htmlFor="v-hash">{t.ouCodigo}</label>
           <input id="v-hash" value={hash} onChange={(e) => setHash(e.target.value)} disabled={!!arquivo} placeholder="SHA-256" />
         </div>
-        <button className="botao botao-escuro" disabled={ocupado || (!arquivo && hash.trim().length !== 64)}>
+        <button className="botao botao-primario" disabled={ocupado || (!arquivo && hash.trim().length !== 64)}>
           {ocupado ? t.aguarde : t.conferir}
         </button>
       </form>

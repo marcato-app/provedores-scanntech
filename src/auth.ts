@@ -75,5 +75,6 @@ const config: NextAuthConfig = {
 export const { handlers, auth, signIn, signOut } = NextAuth(config);
 export const provedoresDisponiveis = provedores.map((p) => {
   const x = typeof p === "function" ? p() : p;
-  return { id: x.id, nome: x.name };
+  const o = (x as { options?: { id?: string; name?: string } }).options;
+  return { id: o?.id ?? x.id, nome: o?.name ?? x.name };
 });
