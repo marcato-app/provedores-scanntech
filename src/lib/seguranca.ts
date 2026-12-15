@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
+import { segredoApp } from "./ambiente";
 
 function segredo(): string {
-  const s = process.env.APP_SECRET;
-  if (!s || s.length < 32) throw new Error("APP_SECRET ausente ou curto demais (mínimo 32 caracteres).");
+  const s = segredoApp();
+  if (!s) throw new Error("APP_SECRET ausente ou curto demais (mínimo 32 caracteres).");
   return s;
 }
 

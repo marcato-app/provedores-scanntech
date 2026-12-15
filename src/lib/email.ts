@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import fs from "node:fs/promises";
 import path from "node:path";
+import os from "node:os";
 import { lerConfigs } from "./config";
 
 export interface Anexo {
@@ -56,10 +57,17 @@ export async function enviarEmail(m: Mensagem): Promise<{ id: string; modo: "smt
   }
   const arquivo = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "unix" });
   const r = await arquivo.sendMail(dados);
-  const pasta = process.env.MAIL_OUTBOX_DIR || "./mail-outbox";
-  await fs.mkdir(pasta, { recursive: true });
   const nome = `${new Date().toISOString().replace(/[:.]/g, "-")}-${Math.random().toString(36).slice(2, 8)}.eml`;
-  await fs.writeFile(path.join(pasta, nome), r.message as Buffer);
+  let pasta = process.env.MAIL_OUTBOX_DIR || "./mail-outbox";
+  try {
+    await fs.mkdir(pasta, { recursive: true });
+    await fs.writeFile(path.join(pasta, nome), r.message as Buffer);
+  } catch {
+    // Disco somente leitura (ex.: Vercel): usa a pasta temporária.
+    pasta = path.join(os.tmpdir(), "mail-outbox");
+    await fs.mkdir(pasta, { recursive: true });
+    await fs.writeFile(path.join(pasta, nome), r.message as Buffer);
+  }
   console.info(`[email] SMTP não configurado; gravado em ${path.join(pasta, nome)} (para: ${[m.para].flat().join(", ")})`);
   return { id: nome, modo: "arquivo" };
 }

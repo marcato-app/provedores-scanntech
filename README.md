@@ -27,6 +27,27 @@ Este sistema substitui o Clicksign no **Termo de Autorização para Compartilham
 | PDF e selo | pdf-lib + @signpdf (PAdES `ETSI.CAdES.detached`) |
 | E-mail | nodemailer (SMTP); sem SMTP, grava `.eml` em pasta para teste |
 
+## Link de teste na Vercel (sem instalar nada)
+
+1. Em https://vercel.com, entre com o GitHub e clique em **Add New → Project**. Importe este repositório e clique em **Deploy**.
+   - A primeira tentativa falha avisando que falta o banco. Isso é esperado.
+2. No projeto, abra **Storage → Create Database → Neon (Postgres)** e conecte ao projeto. O `DATABASE_URL` é preenchido sozinho.
+3. Em **Settings → Environment Variables**, crie `APP_ENV` com o valor `teste`.
+4. Em **Deployments**, clique em **⋯ → Redeploy**.
+
+O próprio build cria as tabelas, os textos do termo e empresas de exemplo. Os links ficam assim:
+
+- `https://<seu-projeto>.vercel.app/br`
+- `https://<seu-projeto>.vercel.app/admin`
+
+No **modo teste** (`APP_ENV=teste`):
+
+- **Código de assinatura:** sem e-mail (SMTP) configurado, o código aparece na tela. Configurando o SMTP no painel, ele passa a ir por e-mail.
+- **Painel:** entra-se sem SSO, com qualquer e-mail `@scanntech.com`, e o primeiro acesso já é de administrador.
+- **Segredos:** se `APP_SECRET`/`AUTH_SECRET` não forem informados, são derivados do banco.
+
+**Nunca use `APP_ENV=teste` em produção.**
+
 ## Rodando localmente
 
 Para desenvolvimento:

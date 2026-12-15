@@ -199,10 +199,14 @@ export function Formulario({ pais }: { pais: PaisProps }) {
     setOcupado(true);
     setMensagem(null);
     try {
-      const r = await chamar<{ email: string; reenviarEmSegundos: number }>(`/api/publico/termos/${rascunho.id}/codigo`, { token: rascunho.token });
+      const r = await chamar<{ email: string; reenviarEmSegundos: number; codigoTeste?: string }>(`/api/publico/termos/${rascunho.id}/codigo`, { token: rascunho.token });
       setEspera(r.reenviarEmSegundos);
       if (etapa !== 2) irPara(2);
-      setMensagem({ tipo: "info", texto: t.codigoEnviado(r.email) });
+      setMensagem(
+        r.codigoTeste
+          ? { tipo: "info", texto: `Ambiente de teste (sem e-mail configurado): o código é ${r.codigoTeste}` }
+          : { tipo: "info", texto: t.codigoEnviado(r.email) },
+      );
     } catch (e) {
       setMensagem({ tipo: "erro", texto: (e as Error).message });
     } finally {

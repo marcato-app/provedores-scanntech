@@ -26,7 +26,7 @@ async function main() {
   }
 
   // Empresas de exemplo para testar o autocomplete sem o Odoo (origem "demo").
-  if (process.env.SEED_DEMO === "true") {
+  if (process.env.SEED_DEMO === "true" || process.env.APP_ENV === "teste") {
     const demo: [string, TipoEmpresa, string, string | null][] = [
       ["br", TipoEmpresa.INDUSTRIA, "M.DIAS BRANCO S.A.", "07.206.816/0042-93"],
       ["br", TipoEmpresa.INDUSTRIA, "SUZANO S.A.", "16.404.287/0001-55"],

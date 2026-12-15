@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Papel } from "@prisma/client";
 import { auth, dominioPermitido } from "@/auth";
 import { prisma } from "./db";
+import { modoTeste } from "./ambiente";
 
 export interface UsuarioLogado {
   email: string;
@@ -28,7 +29,10 @@ export async function usuarioAtual(): Promise<UsuarioLogado | null> {
     });
     return { email, nome: s?.user?.name ?? null, papel: Papel.ADMIN };
   }
-  const u = await prisma.usuario.findUnique({ where: { email } });
+  let u = await prisma.usuario.findUnique({ where: { email } });
+  // Modo teste: quem entra pela primeira vez vira admin, para não precisar de ADMIN_EMAILS.
+  if (!u && modoTeste())
+    u = await prisma.usuario.create({ data: { email, nome: s?.user?.name ?? null, papel: Papel.ADMIN, criadoPor: "modo-teste" } });
   if (!u) return null;
   await prisma.usuario.update({ where: { email }, data: { ultimoAcesso: new Date(), nome: u.nome ?? s?.user?.name ?? null } });
   return { email, nome: u.nome ?? s?.user?.name ?? null, papel: u.papel };

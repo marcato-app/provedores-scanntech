@@ -1,3 +1,4 @@
+import { urlApp, modoTeste } from "./ambiente";
 import { z } from "zod";
 import { Prisma, TermoStatus, TipoEmpresa, type Termo } from "@prisma/client";
 import { prisma } from "./db";
@@ -263,8 +264,9 @@ export async function enviarCodigo(id: string, token: string, origem: Origem) {
   });
 
   const pt = pais.idioma === "pt";
+  let envio: Awaited<ReturnType<typeof enviarEmail>>;
   try {
-    await enviarEmail({
+    envio = await enviarEmail({
       para: t.signatarioEmail,
       assunto: pt ? `Seu código para assinar o termo: ${codigo}` : `Su código para firmar el documento: ${codigo}`,
       texto: pt
@@ -283,7 +285,9 @@ export async function enviarCodigo(id: string, token: string, origem: Origem) {
     throw new ErroUsuario(pt ? "Não foi possível enviar o e-mail. Confira o endereço e tente de novo." : "No fue posible enviar el correo. Verifique la dirección e intente de nuevo.", undefined, 502);
   }
   await registrarEvento({ termoId: id, tipo: "codigo.enviado", ator: "sistema", dados: { destino: t.signatarioEmail }, ...origem });
-  return { email: t.signatarioEmail, reenviarEmSegundos: ESPERA_REENVIO_S };
+  // Modo teste sem SMTP: devolve o código para aparecer na tela (o e-mail não sai de verdade).
+  const codigoTeste = modoTeste() && envio.modo === "arquivo" ? codigo : undefined;
+  return { email: t.signatarioEmail, reenviarEmSegundos: ESPERA_REENVIO_S, codigoTeste };
 }
 
 // ---------- assinatura ----------
@@ -383,7 +387,7 @@ export async function assinar(id: string, token: string, bruto: unknown, origem:
       : `Proceso de firma finalizado. Documento n.º ${t.numero} concluido.`,
   });
 
-  const appUrl = (process.env.APP_URL || "").replace(/\/+$/, "");
+  const appUrl = urlApp();
   const comRegistro = await anexarRegistro(
     original,
     {
@@ -456,7 +460,7 @@ export async function enviarPdfAssinado(id: string, ator: string, apenasPara?: s
   const pt = pais.idioma === "pt";
   const cfg = await lerConfigPais(pais.codigo);
   const destinatarios = apenasPara ?? [t.signatarioEmail, ...cfg.emailsCopia];
-  const appUrl = (process.env.APP_URL || "").replace(/\/+$/, "");
+  const appUrl = urlApp();
   const lista = (v: unknown) => listaEmpresas(v as EmpresaEscolhida[], pais.idioma);
   try {
     const r = await enviarEmail({

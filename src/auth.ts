@@ -1,6 +1,7 @@
 import NextAuth, { type NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import type { Provider } from "next-auth/providers";
+import { modoTeste, segredoApp } from "@/lib/ambiente";
 
 /**
  * Login do painel interno pelo SSO Scanntech (OpenID Connect genérico: Microsoft Entra ID,
@@ -24,7 +25,7 @@ if (process.env.AUTH_OIDC_ISSUER && process.env.AUTH_OIDC_ID) {
 
 /** Login sem SSO, só para testes: fora de produção, ou com APP_ENV=teste num servidor de homologação. */
 export const loginTesteHabilitado =
-  process.env.AUTH_DEV_LOGIN === "true" && (process.env.NODE_ENV !== "production" || process.env.APP_ENV === "teste");
+  modoTeste() || (process.env.AUTH_DEV_LOGIN === "true" && process.env.NODE_ENV !== "production");
 
 if (loginTesteHabilitado) {
   provedores.push(
@@ -52,6 +53,7 @@ export function dominioPermitido(email: string | null | undefined): boolean {
 
 const config: NextAuthConfig = {
   providers: provedores,
+  secret: process.env.AUTH_SECRET || segredoApp(),
   session: { strategy: "jwt", maxAge: 8 * 60 * 60 },
   pages: { signIn: "/admin/entrar", error: "/admin/entrar" },
   trustHost: true,
