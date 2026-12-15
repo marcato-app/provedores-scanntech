@@ -8,9 +8,15 @@ import type { CodigoPais } from "./paises";
  */
 export const CHAVES = {
   // Odoo
-  odooUrl: { secreto: false, padrao: "" },
+  odooUrl: { secreto: false, padrao: "https://br-odoo-crm-2-test.scanntech.com" },
   odooBanco: { secreto: false, padrao: "" },
-  odooProtocolo: { secreto: false, padrao: "json2" }, // json2 (Odoo 19+) | jsonrpc (até o 18)
+  // rest (API REST Scanntech /rest_api, chave no X-API-KEY) | json2 (Odoo 19+) | jsonrpc (até o 18)
+  odooProtocolo: { secreto: false, padrao: "rest" },
+  /** API REST: endpoints com a lista completa de indústrias e de distribuidores */
+  odooEndpointIndustria: { secreto: false, padrao: "sc_industria" },
+  odooEndpointDistribuidor: { secreto: false, padrao: "sc_distribuidor" },
+  /** API REST: países atendidos por este Odoo (códigos separados por vírgula) */
+  odooPaises: { secreto: false, padrao: "br" },
   odooUsuario: { secreto: false, padrao: "" }, // só para jsonrpc
   odooChave: { secreto: true, padrao: "" },
   odooModelo: { secreto: false, padrao: "res.partner" },

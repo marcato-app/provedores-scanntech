@@ -4,8 +4,11 @@ import { CODIGOS_PAIS, type CodigoPais } from "./paises";
 import { TipoEmpresa } from "@prisma/client";
 
 /**
- * Cliente do Odoo. Suporta a API JSON-2 (Odoo 19+, chave no cabeçalho Authorization)
- * e o JSON-RPC clássico (até o 18, usuário + chave de API).
+ * Cliente do Odoo. Suporta:
+ * - API REST Scanntech (/rest_api/<endpoint>, chave no cabeçalho X-API-KEY), a mesma usada
+ *   pelo app Liberação de Provedores: listas prontas de indústrias (sc_industria) e distribuidores (sc_distribuidor);
+ * - API JSON-2 (Odoo 19+, chave no cabeçalho Authorization);
+ * - JSON-RPC clássico (até o 18, usuário + chave de API).
  */
 export async function clienteOdoo() {
   const c = await lerConfigs([
@@ -19,6 +22,9 @@ export async function clienteOdoo() {
     "odooCampoDoc",
     "odooDominioIndustria",
     "odooDominioDistribuidor",
+    "odooEndpointIndustria",
+    "odooEndpointDistribuidor",
+    "odooPaises",
   ]);
   const url = c.odooUrl.replace(/\/+$/, "");
   if (!url) throw new Error("Endereço do Odoo não configurado (Configurações → Odoo).");
@@ -87,8 +93,43 @@ export async function clienteOdoo() {
     return r.j?.result as T;
   }
 
-  return { chamar, cfg: c };
+  /** API REST Scanntech: GET <url>/rest_api/<endpoint>?limit=&offset= → lista de registros. */
+  async function listarRest(endpoint: string, limit: number, offset: number): Promise<Record<string, unknown>[]> {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 30_000);
+    let r: Response;
+    try {
+      r = await fetch(`${url}/rest_api/${encodeURIComponent(endpoint)}?limit=${limit}&offset=${offset}`, {
+        headers: { "X-API-KEY": c.odooChave, Accept: "application/json" },
+        signal: ctrl.signal,
+      });
+    } catch (e) {
+      throw new Error(`Sem acesso ao Odoo (${url}): ${(e as Error).message}`);
+    } finally {
+      clearTimeout(t);
+    }
+    if (r.status === 401 || r.status === 403) throw new Error(`O Odoo recusou a chave de API (HTTP ${r.status}).`);
+    if (r.status === 404) throw new Error(`Endpoint "${endpoint}" não encontrado no Odoo (HTTP 404).`);
+    if (!r.ok) throw new Error(`O Odoo respondeu HTTP ${r.status} em "${endpoint}".`);
+    const j = (await r.json().catch(() => null)) as unknown;
+    if (!Array.isArray(j)) throw new Error(`A resposta de "${endpoint}" não é uma lista.`);
+    return j as Record<string, unknown>[];
+  }
+
+  return { chamar, listarRest, cfg: c };
 }
+
+/** Países atendidos pela API REST (config odooPaises). */
+function paisesRest(v: string): CodigoPais[] {
+  const l = v.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter((x): x is CodigoPais => (CODIGOS_PAIS as readonly string[]).includes(x));
+  return l.length ? l : ["br"];
+}
+
+const nomeDe = (r: Record<string, unknown>, campo: string) => String(r[campo] ?? r.name ?? r.display_name ?? "").trim();
+const docDe = (r: Record<string, unknown>, campo: string) => {
+  const v = r[campo];
+  return v && typeof v === "string" ? v.trim() : null;
+};
 
 function dominio(json: string, pais: CodigoPais): unknown[] {
   try {
@@ -100,7 +141,17 @@ function dominio(json: string, pais: CodigoPais): unknown[] {
 
 export async function testarOdoo(): Promise<{ ok: boolean; mensagem: string }> {
   try {
-    const { chamar, cfg } = await clienteOdoo();
+    const { chamar, listarRest, cfg } = await clienteOdoo();
+    if (cfg.odooProtocolo === "rest") {
+      const partes: string[] = [];
+      for (const [rotulo, ep] of [["indústrias", cfg.odooEndpointIndustria], ["distribuidores", cfg.odooEndpointDistribuidor]] as const) {
+        const l = await listarRest(ep, 3, 0);
+        const ex = l.map((r) => nomeDe(r, cfg.odooCampoNome)).filter(Boolean).join(", ");
+        const campos = l[0] ? Object.keys(l[0]).slice(0, 12).join(", ") : "–";
+        partes.push(`${rotulo} (${ep}): ${l.length ? `ok, ex.: ${ex}` : "lista vazia"} · campos: ${campos}`);
+      }
+      return { ok: true, mensagem: `Conectado à API REST. ${partes.join(" | ")}` };
+    }
     const total = await chamar<number>(cfg.odooModelo, "search_count", { domain: dominio(cfg.odooDominioIndustria, "br") });
     return { ok: true, mensagem: `Conectado. ${total} indústria(s) encontradas para o Brasil com o filtro atual.` };
   } catch (e) {
@@ -113,11 +164,45 @@ export async function testarOdoo(): Promise<{ ok: boolean; mensagem: string }> {
  * que é onde o autocomplete público pesquisa (rápido e sem expor o Odoo).
  */
 export async function sincronizarOdoo(): Promise<{ total: number; porPais: Record<string, number>; desativados: number }> {
-  const { chamar, cfg } = await clienteOdoo();
+  const { chamar, listarRest, cfg } = await clienteOdoo();
   const porPais: Record<string, number> = {};
   let total = 0;
   const vistos = new Set<string>();
-  for (const pais of CODIGOS_PAIS) {
+
+  if (cfg.odooProtocolo === "rest") {
+    const POR_PAGINA = 200;
+    const paises = paisesRest(cfg.odooPaises);
+    for (const [tipo, ep] of [
+      [TipoEmpresa.INDUSTRIA, cfg.odooEndpointIndustria],
+      [TipoEmpresa.DISTRIBUIDOR, cfg.odooEndpointDistribuidor],
+    ] as const) {
+      for (let offset = 0, voltas = 0; voltas < 500; voltas++, offset += POR_PAGINA) {
+        const lote = await listarRest(ep, POR_PAGINA, offset);
+        const validos = lote
+          .filter((r) => r.id != null && r.active !== false)
+          .map((r) => ({ odooId: Number(r.id), nome: nomeDe(r, cfg.odooCampoNome), doc: docDe(r, cfg.odooCampoDoc) }))
+          .filter((r) => Number.isFinite(r.odooId) && r.nome);
+        for (const pais of paises) {
+          await prisma.$transaction(
+            validos.map((r) =>
+              prisma.empresa.upsert({
+                where: { odooId_tipo_pais: { odooId: r.odooId, tipo, pais } },
+                create: { odooId: r.odooId, tipo, pais, nome: r.nome, doc: r.doc, docBusca: normalizarDoc(r.doc), origem: "odoo" },
+                update: { nome: r.nome, doc: r.doc, docBusca: normalizarDoc(r.doc), ativo: true },
+              }),
+            ),
+          );
+          validos.forEach((r) => vistos.add(`${r.odooId}:${tipo}:${pais}`));
+          total += validos.length;
+          porPais[pais] = (porPais[pais] ?? 0) + validos.length;
+        }
+        if (lote.length < POR_PAGINA) break;
+      }
+    }
+    if (total === 0) throw new Error("O Odoo não devolveu nenhuma empresa. Nada foi alterado.");
+    // Com a lista real carregada, as empresas de exemplo desses países saem da busca.
+    await prisma.empresa.updateMany({ where: { origem: "demo", pais: { in: paises } }, data: { ativo: false } });
+  } else for (const pais of CODIGOS_PAIS) {
     for (const [tipo, dom] of [
       [TipoEmpresa.INDUSTRIA, cfg.odooDominioIndustria],
       [TipoEmpresa.DISTRIBUIDOR, cfg.odooDominioDistribuidor],

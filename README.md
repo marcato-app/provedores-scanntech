@@ -130,9 +130,25 @@ Quem pode entrar:
 
 Os demais veem "sem acesso".
 
+### Odoo
+
+O padrão é a **API REST Scanntech**: `GET <odoo>/rest_api/sc_industria` e `GET <odoo>/rest_api/sc_distribuidor`, com a chave no cabeçalho `X-API-KEY`. É a mesma API usada pelo app Liberação de Provedores.
+
+Para ligar, um administrador vai em **Configurações → Odoo** e:
+
+1. cola a chave;
+2. clica em **Testar conexão**;
+3. clica em **Sincronizar agora**.
+
+Os campos **Países atendidos** e **Endpoints** são editáveis.
+
+Também há suporte a JSON-2 e JSON-RPC do Odoo, com filtro por domínio.
+
 ### Rotina do Odoo
 
-Agende uma chamada (cron do servidor, Kubernetes CronJob, etc.) de hora em hora, por exemplo:
+Na Vercel, o `vercel.json` já agenda uma execução diária (09:00 UTC). Basta criar a variável `CRON_SECRET` com qualquer valor longo: a Vercel a envia sozinha.
+
+Em outro servidor, agende uma chamada (cron do servidor, Kubernetes CronJob etc.), por exemplo:
 
 ```bash
 curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<APP_URL>/api/cron/odoo-sync

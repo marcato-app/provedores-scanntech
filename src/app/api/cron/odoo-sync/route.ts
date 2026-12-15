@@ -1,4 +1,5 @@
 import { sincronizarOdoo } from "@/lib/odoo";
+export const maxDuration = 300;
 import { registrarEvento } from "@/lib/auditoria";
 import { iguais } from "@/lib/seguranca";
 import { json } from "@/lib/api";

@@ -4,7 +4,7 @@ import { exigirUsuario } from "@/lib/acesso";
 import { configParaPainel, lerConfigPais } from "@/lib/config";
 import { PAISES, CODIGOS_PAIS } from "@/lib/paises";
 import { AcaoForm, BotaoAcao, Enviar } from "@/components/AcaoForm";
-import { acaoTestarEmail, acaoTestarOdoo, salvarCertificado, salvarConfiguracoes, salvarPais } from "../../acoes";
+import { acaoSincronizarOdoo, acaoTestarEmail, acaoTestarOdoo, salvarCertificado, salvarConfiguracoes, salvarPais } from "../../acoes";
 
 const ABAS = [
   ["odoo", "Odoo (API)"],
@@ -36,47 +36,71 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           <div className="cartao">
             <h2>Conexão com o Odoo</h2>
             <AcaoForm acao={salvarConfiguracoes}>
-              <div className="campo"><label>Endereço</label><input name="odooUrl" defaultValue={v("odooUrl")} placeholder="https://br-odoo-crm.scanntech.com" /></div>
-              <div className="form-linha">
-                <div className="campo">
-                  <label>Protocolo</label>
-                  <select name="odooProtocolo" defaultValue={v("odooProtocolo")}>
-                    <option value="json2">JSON-2 (Odoo 19+)</option>
-                    <option value="jsonrpc">JSON-RPC (até o 18)</option>
-                  </select>
-                </div>
-                <div className="campo"><label>Banco de dados</label><input name="odooBanco" defaultValue={v("odooBanco")} /></div>
+              <div className="campo">
+                <label>Tipo de API</label>
+                <select name="odooProtocolo" defaultValue={v("odooProtocolo")}>
+                  <option value="rest">API REST Scanntech (rest_api, chave X-API-KEY) · recomendado</option>
+                  <option value="json2">JSON-2 do Odoo (Odoo 19+)</option>
+                  <option value="jsonrpc">JSON-RPC do Odoo (até o 18)</option>
+                </select>
               </div>
-              <div className="campo"><label>Usuário (só JSON-RPC)</label><input name="odooUsuario" defaultValue={v("odooUsuario")} /></div>
+              <div className="campo"><label>Endereço do Odoo</label><input name="odooUrl" defaultValue={v("odooUrl")} placeholder="https://br-odoo-crm-2-test.scanntech.com" /></div>
               <div className="campo">
                 <label>Chave de API · <small>{segredo("odooChave")}</small></label>
-                <input name="odooChave" type="password" autoComplete="new-password" />
+                <input name="odooChave" type="password" autoComplete="new-password" placeholder="Cole aqui a chave (a mesma do app Liberação de Provedores)" />
                 <label className="check"><input type="checkbox" name="odooChave__apagar" /> apagar a chave atual</label>
               </div>
-              <h3>De onde vêm as empresas</h3>
+
+              <h3>API REST Scanntech</h3>
+              <p className="ajuda">Listas prontas do Odoo, as mesmas que o app Liberação de Provedores usa.</p>
               <div className="form-linha">
-                <div className="campo"><label>Modelo</label><input name="odooModelo" defaultValue={v("odooModelo")} /></div>
+                <div className="campo"><label>Endpoint das indústrias</label><input name="odooEndpointIndustria" defaultValue={v("odooEndpointIndustria")} /></div>
+                <div className="campo"><label>Endpoint dos distribuidores</label><input name="odooEndpointDistribuidor" defaultValue={v("odooEndpointDistribuidor")} /></div>
+              </div>
+              <div className="campo">
+                <label>Países atendidos por este Odoo</label>
+                <input name="odooPaises" defaultValue={v("odooPaises")} placeholder="br" />
+                <p className="ajuda" style={{ marginTop: 4 }}>Códigos separados por vírgula: br, mx, co, uy, ar, pe, cl. As empresas destas listas aparecem no formulário desses países.</p>
+              </div>
+              <div className="form-linha">
                 <div className="campo"><label>Campo do nome</label><input name="odooCampoNome" defaultValue={v("odooCampoNome")} /></div>
                 <div className="campo"><label>Campo do documento</label><input name="odooCampoDoc" defaultValue={v("odooCampoDoc")} /></div>
               </div>
-              <div className="campo">
-                <label>Filtro das indústrias (domínio Odoo em JSON; {"{pais}"} vira BR, MX…)</label>
-                <textarea name="odooDominioIndustria" rows={3} defaultValue={v("odooDominioIndustria")} />
-              </div>
-              <div className="campo">
-                <label>Filtro dos distribuidores</label>
-                <textarea name="odooDominioDistribuidor" rows={3} defaultValue={v("odooDominioDistribuidor")} />
-              </div>
+
+              <details className="tecnico" style={{ margin: "6px 0 16px" }}>
+                <summary>Opções para JSON-2 / JSON-RPC</summary>
+                <div style={{ marginTop: 12 }}>
+                  <div className="form-linha">
+                    <div className="campo"><label>Banco de dados</label><input name="odooBanco" defaultValue={v("odooBanco")} /></div>
+                    <div className="campo"><label>Usuário (só JSON-RPC)</label><input name="odooUsuario" defaultValue={v("odooUsuario")} /></div>
+                  </div>
+                  <div className="campo"><label>Modelo</label><input name="odooModelo" defaultValue={v("odooModelo")} /></div>
+                  <div className="campo">
+                    <label>Filtro das indústrias (domínio em JSON; {"{pais}"} vira BR, MX…)</label>
+                    <textarea name="odooDominioIndustria" rows={3} defaultValue={v("odooDominioIndustria")} />
+                  </div>
+                  <div className="campo">
+                    <label>Filtro dos distribuidores</label>
+                    <textarea name="odooDominioDistribuidor" rows={3} defaultValue={v("odooDominioDistribuidor")} />
+                  </div>
+                </div>
+              </details>
               <Enviar>Salvar</Enviar>
             </AcaoForm>
           </div>
           <div className="cartao">
             <h2>Testar e sincronizar</h2>
-            <p className="ajuda">Salve antes de testar.</p>
+            <p className="ajuda">Salve antes de testar. O teste lê só 3 registros de cada lista e mostra os campos que o Odoo devolve.</p>
             <BotaoAcao acao={acaoTestarOdoo}>Testar conexão</BotaoAcao>
+            <h3>Trazer as empresas</h3>
+            <p className="ajuda">
+              Copia as indústrias e distribuidores para o site (é daqui que sai a busca do formulário). Pode levar alguns
+              minutos. Depois de rodar, as empresas de exemplo desses países saem da busca.
+            </p>
+            <BotaoAcao acao={acaoSincronizarOdoo} className="botao botao-azul">Sincronizar agora</BotaoAcao>
             <p className="ajuda" style={{ marginTop: 16 }}>
-              A sincronização automática roda pela rotina agendada (<code>GET /api/cron/odoo-sync</code> com o
-              <code> CRON_SECRET</code>). Para rodar agora, use a tela <Link href="/admin/empresas">Indústrias e distribuidores</Link>.
+              Também roda sozinha uma vez por dia (rotina <code>/api/cron/odoo-sync</code>, que exige a variável
+              <code> CRON_SECRET</code>). Lista completa em <Link href="/admin/empresas">Indústrias e distribuidores</Link>.
             </p>
           </div>
         </div>
@@ -185,3 +209,5 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
     </>
   );
 }
+
+export const maxDuration = 300;

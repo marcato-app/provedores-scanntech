@@ -97,3 +97,5 @@ export default async function Empresas({ searchParams }: { searchParams: Promise
     </>
   );
 }
+
+export const maxDuration = 300;
