@@ -36,23 +36,25 @@ export function BuscaEmpresas({ pais, tipo, rotulo, rotuloDoc, valor, onChange, 
       setItens([]);
       return;
     }
-    const ctrl = new AbortController();
+    // respostas de buscas antigas (o usuário continuou digitando) são ignoradas
+    let cancelada = false;
     const timer = setTimeout(async () => {
       setCarregando(true);
       try {
-        const r = await fetch(`/api/publico/${pais}/empresas?tipo=${tipo}&q=${encodeURIComponent(q.trim())}`, { signal: ctrl.signal });
+        const r = await fetch(`/api/publico/${pais}/empresas?tipo=${tipo}&q=${encodeURIComponent(q.trim())}`);
         const j = await r.json();
+        if (cancelada) return;
         setItens(j.itens ?? []);
         setAtivo(0);
       } catch {
-        /* cancelado */
+        /* falha de rede: mantém a lista atual */
       } finally {
-        setCarregando(false);
+        if (!cancelada) setCarregando(false);
       }
     }, 250);
     return () => {
+      cancelada = true;
       clearTimeout(timer);
-      ctrl.abort();
     };
   }, [q, pais, tipo]);
 
