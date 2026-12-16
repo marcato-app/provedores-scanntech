@@ -63,7 +63,7 @@ export async function enviarEmail(m: Mensagem): Promise<{ id: string; modo: "smt
     await fs.mkdir(pasta, { recursive: true });
     await fs.writeFile(path.join(pasta, nome), r.message as Buffer);
   } catch {
-    // Disco somente leitura (ex.: Vercel): usa a pasta temporária.
+    // Disco somente leitura (ex.: contêiner): usa a pasta temporária.
     pasta = path.join(os.tmpdir(), "mail-outbox");
     await fs.mkdir(pasta, { recursive: true });
     await fs.writeFile(path.join(pasta, nome), r.message as Buffer);

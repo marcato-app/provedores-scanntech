@@ -1,6 +1,6 @@
 # Segurança: Termos de Autorização Scanntech
 
-Este documento é para o time de TI/segurança. Ele descreve o que o sistema protege, o que já está implementado no código e o que precisa ser feito na infraestrutura antes de entrar em produção.
+Este documento é para o time de TI/segurança. Ele descreve o que o sistema protege, o que já está implementado no código, os riscos conhecidos e o que precisa ser feito na infraestrutura antes de entrar em produção. A implantação passo a passo está em [docs/ENTREGA.md](docs/ENTREGA.md).
 
 ## Tecnologia
 
@@ -62,14 +62,60 @@ A segurança não vem da linguagem em si; vem das práticas abaixo. Esta stack �
 - **Dependabot** abre PRs de atualização de segurança automaticamente.
 - `package-lock.json` versionado, e `npm ci` no build.
 
+## Dados pessoais tratados
+
+| Dado | De quem | Onde fica | Para quê |
+|---|---|---|---|
+| Nome, documento (CPF/RUT/…), cargo, e-mail e telefone | Quem assina pelo varejo | Tabela `Termo` | Identificar o signatário |
+| Razão social, documento, cidade/estado | Varejo (pessoa jurídica) | Tabela `Termo` | Partes do termo |
+| IP, navegador, data/hora e, se a pessoa permitir, localização | Quem assina | `Termo` e `EventoAuditoria` | Evidência da assinatura |
+| PDF assinado (contém os dados acima) | Quem assina | `Termo.pdfFinal` (no banco) | Comprovante |
+| E-mail e nome dos usuários internos | Equipe Scanntech | `Usuario` e log | Controle de acesso |
+
+Não há senhas de usuários (o login é por SSO) nem dados de cartão. O código de confirmação nunca é guardado em texto: só o HMAC dele. O sistema não usa cookies de terceiros, analytics nem rastreamento.
+
+## Superfície de ataque
+
+| Entrada | Proteção |
+|---|---|
+| Formulário público `/{pais}` e `/api/publico/*` | Validação zod, limite por IP, checagem de origem, corpo ≤ 64 KB, token de 256 bits por termo, código por e-mail (10 min, 5 tentativas) |
+| `/validar` | Só confirma se um hash/código existe; não devolve dados pessoais além dos impressos no próprio PDF |
+| `/admin` e server actions | SSO OIDC (PKCE + state), domínio permitido, perfil por tela, checagem de origem nativa do Next.js |
+| `/api/v1/*` | Chave de 256 bits (só hash no banco), escopo por país, validade, somente GET, 120 req/min por chave, bloqueio por IP após falhas |
+| `/api/cron/odoo-sync` | Segredo comparado em tempo constante |
+| Saídas: webhooks | Só HTTPS para IP público, sem redirecionamento, assinatura HMAC |
+| Saídas: Odoo e SMTP | Destinos configurados só por administrador; segredos criptografados no banco |
+
+## Riscos conhecidos e recomendações
+
+| Ponto | Situação | Recomendação |
+|---|---|---|
+| IP de evidência vem de `X-Forwarded-For` | Correto atrás de um proxy que substitui o cabeçalho | Configurar o proxy como em docs/ENTREGA.md e não expor a porta 3000 |
+| `APP_ENV=teste` em produção | Libera login sem SSO | Nunca definir; quando ativo, todas as páginas mostram a faixa "Ambiente de teste" |
+| Biblioteca de login `next-auth` v5 | Versão beta (a v5 é a recomendada para o Next.js 15) | Acompanhar e atualizar para a versão estável quando sair |
+| Atualizações maiores pendentes (Next.js 16, Prisma 7) | PRs do Dependabot abertos; não aplicados porque mudam APIs | Planejar atualização com teste completo; as versões atuais recebem correções de segurança |
+| Assinatura por código de e-mail | Prova a posse do e-mail, não a identidade civil | Para mais força: selo ICP-Brasil no PDF (já suportado) e, se o jurídico exigir, assinatura qualificada |
+| Limite de requisições guardado no PostgreSQL | Suficiente para um servidor; não substitui proteção contra DDoS | WAF/CDN na frente |
+| PDFs guardados no banco | O backup contém dados pessoais | Backup criptografado e com acesso restrito |
+| Retenção | Não há expurgo automático | Definir prazo com o jurídico (LGPD e leis locais) |
+
+## Escopo sugerido para o pentest
+
+1. Formulário público: enumeração de termos, reuso/força bruta do código, injeção nos campos (texto vai para o PDF e para os e-mails), limite de requisições.
+2. Controle de acesso do painel: Leitor tentando ações de Administrador, acesso sem sessão a `/api/admin/*`, troca de IDs (IDOR) em termos e PDFs.
+3. API `/api/v1`: chave de um país lendo outro país, chave revogada ou expirada, métodos diferentes de GET.
+4. Webhooks: SSRF para endereços internos.
+5. Cabeçalhos e CSP: XSS refletido/armazenado em nomes de empresa, cargo e textos do termo.
+6. Integridade: tentar alterar o log ou um termo assinado com o usuário da aplicação no banco.
+
 ## O que a TI precisa fazer (infraestrutura)
 
-- [ ] **Não usar `APP_ENV=teste` em produção.** Esse modo libera login sem SSO (qualquer e-mail do domínio permitido entra como admin) e mostra o código de verificação na tela. Serve só para homologação com dados fictícios.
+- [ ] **Não usar `APP_ENV=teste` em produção.** Esse modo libera login sem SSO (qualquer e-mail do domínio permitido entra como admin) e mostra o código de verificação na tela. Serve só para homologação com dados fictícios; quando ativo, as páginas mostram a faixa "Ambiente de teste".
 - [ ] Gerar `APP_SECRET` e `AUTH_SECRET` longos e aleatórios (`openssl rand -base64 48`) e guardá-los num cofre de segredos. Trocar o `APP_SECRET` depois exige re-cadastrar as configurações secretas.
 - [ ] Configurar o SSO (Entra ID/Google/Okta) com `AUTH_OIDC_*` e restringir `ALLOWED_EMAIL_DOMAINS`.
 - [ ] HTTPS obrigatório (TLS 1.2+) com domínio próprio (`APP_URL`).
 - [ ] WAF / proteção contra DDoS na frente do site (Cloudflare, AWS WAF etc.).
-- [ ] PostgreSQL com TLS (`sslmode=require`), acesso só pela rede da aplicação, um usuário do app **sem** permissão de superusuário (ele não pode conseguir remover os gatilhos), backups diários criptografados com teste de restauração.
+- [ ] PostgreSQL com TLS (`sslmode=require`), acesso só pela rede da aplicação, um usuário do app **sem posse das tabelas** (ele não pode conseguir remover os gatilhos; ver docs/ENTREGA.md, seção 3), backups diários criptografados com teste de restauração.
 - [ ] Se possível, replicar o log de auditoria para um armazenamento imutável (WORM) ou SIEM.
 - [ ] Definir `CRON_SECRET` para a sincronização com o Odoo.
 - [ ] Certificado ICP-Brasil (e-CNPJ A1) para o selo do PDF.

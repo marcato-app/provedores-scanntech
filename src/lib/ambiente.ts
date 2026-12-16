@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 
 /**
- * Modo de teste (APP_ENV=teste): para homologação, por exemplo na Vercel.
+ * Modo de teste (APP_ENV=teste): para homologação com dados fictícios.
  * - libera o login sem SSO, e qualquer e-mail dos domínios permitidos entra como admin;
  * - sem SMTP configurado, o código de assinatura aparece na tela;
  * - os segredos, se não forem informados, são derivados do DATABASE_URL.

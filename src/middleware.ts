@@ -11,6 +11,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const DEV = process.env.NODE_ENV !== "production";
 const LIMITE_CORPO = 64 * 1024; // 64 KB: o formulário inteiro tem poucos KB
+const LIMITE_PDF = 20 * 1024 * 1024; // /api/publico/validar recebe o PDF assinado (a rota confere de novo)
 
 function politica(nonce: string) {
   return [
@@ -51,7 +52,8 @@ export function middleware(req: NextRequest) {
     if (pathname.startsWith("/api/publico/") && grava) {
       if (!mesmaOrigem(req)) return NextResponse.json({ erro: "Origem não permitida." }, { status: 403 });
       const tamanho = Number(req.headers.get("content-length") ?? "0");
-      if (tamanho > LIMITE_CORPO) return NextResponse.json({ erro: "Dados grandes demais." }, { status: 413 });
+      const limite = pathname === "/api/publico/validar" ? LIMITE_PDF : LIMITE_CORPO;
+      if (tamanho > limite) return NextResponse.json({ erro: "Dados grandes demais." }, { status: 413 });
     }
     if (pathname.startsWith("/api/v1/") && metodo !== "GET" && metodo !== "HEAD")
       return NextResponse.json({ erro: "A API é somente leitura." }, { status: 405, headers: { Allow: "GET" } });

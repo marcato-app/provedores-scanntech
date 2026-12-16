@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Montserrat } from "next/font/google";
 import { connection } from "next/server";
 import "./globals.css";
+import { modoTeste } from "@/lib/ambiente";
 
 // Montserrat: alternativa livre à Gotham (fonte da marca, que exige licença própria para web)
 const fonte = Montserrat({ subsets: ["latin", "latin-ext"], variable: "--fonte-marca", display: "swap" });
@@ -17,7 +18,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   await connection(); // toda página é gerada na hora, com o nonce da política de segurança (CSP)
   return (
     <html lang="pt-BR" className={fonte.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        {modoTeste() && <div className="faixa-teste" role="status">Ambiente de teste · use apenas dados fictícios</div>}
+      </body>
     </html>
   );
 }

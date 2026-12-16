@@ -1,4 +1,4 @@
-// Usado no build (scripts/banco-env.mjs) e em tempo de execução (src/lib/db.ts).
+// Usado em tempo de execução (src/lib/db.ts): aceita DATABASE_URL ou variáveis com prefixo de provedores gerenciados.
 const POOLED = ["DATABASE_URL", "POSTGRES_PRISMA_URL", "POSTGRES_URL"];
 const DIRETO = ["DATABASE_URL_UNPOOLED", "POSTGRES_URL_NON_POOLING"];
 
