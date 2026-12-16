@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import readline from "node:readline/promises";
 
 process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."));
 const rodar = (cmd, extra = {}) => execSync(cmd, { stdio: "inherit", env: { ...process.env, ...extra } });
@@ -13,7 +14,14 @@ const passo = (t) => console.log(`\n\x1b[34m▶ ${t}\x1b[0m`);
 
 // 1. Arquivo de configuração local (só na primeira vez)
 if (!fs.existsSync(".env")) {
-  const usuario = os.userInfo().username;
+  let usuario = os.userInfo().username;
+  // Windows: o instalador do PostgreSQL cria o usuário "postgres" com a senha escolhida na instalação
+  if (process.platform === "win32") {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    const senha = await rl.question("Senha do PostgreSQL (a que você definiu ao instalar): ");
+    rl.close();
+    usuario = `postgres:${encodeURIComponent(senha.trim())}`;
+  }
   fs.writeFileSync(
     ".env",
     [
