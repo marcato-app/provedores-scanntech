@@ -48,6 +48,26 @@ No **modo teste** (`APP_ENV=teste`):
 
 **Nunca use `APP_ENV=teste` em produção.**
 
+## Rodar no seu computador (teste rápido)
+
+Precisa de duas coisas instaladas:
+
+1. **Node.js** (versão LTS): https://nodejs.org
+2. **PostgreSQL** ligado. No Mac, o mais simples é o **Postgres.app** (https://postgresapp.com): instale, abra e clique em *Initialize*.
+
+Depois, na pasta do projeto:
+
+```bash
+npm run local
+```
+
+Na primeira vez ele instala as dependências, cria o banco `termos` e os dados de exemplo (leva alguns minutos). Quando aparecer **Ready**, abra:
+
+- Formulário: http://localhost:3000/br (ou `/mx`, `/co`, `/uy`, `/ar`, `/pe`, `/cl`)
+- Painel: http://localhost:3000/admin, botão **Entrar sem SSO** com um e-mail `@scanntech.com` (o primeiro vira administrador)
+
+Funciona em modo de teste: o código de confirmação aparece na tela e os e-mails (com o PDF) ficam na pasta `mail-outbox`. Para parar, `Ctrl+C`. Se o seu PostgreSQL tiver usuário e senha, ajuste a linha `DATABASE_URL` do arquivo `.env` que o comando cria.
+
 ## Rodando localmente
 
 Para desenvolvimento:
