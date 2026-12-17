@@ -32,7 +32,7 @@ A segurança não vem da linguagem em si; vem das práticas abaixo. Esta stack �
 - Cada termo tem um token aleatório de 256 bits; só o HMAC dele fica no banco.
 - A assinatura exige um código de 6 dígitos enviado por e-mail: guardado como HMAC, vale 10 minutos, aceita no máximo 5 tentativas.
 - Limite de requisições por IP em todas as rotas públicas (tabela `LimiteRequisicao`).
-- Os POST públicos só aceitam chamadas do próprio site (`Origin`/`Sec-Fetch-Site`, contra CSRF), com corpo de até 64 KB.
+- Os POST públicos só aceitam chamadas do próprio site (`Origin`/`Sec-Fetch-Site`, contra CSRF), com corpo de até 64 KB (20 MB só para o envio do PDF em `/validar`).
 - Toda entrada é validada com zod, incluindo o dígito verificador de CPF/CNPJ/RUT/CUIT/RUC/NIT.
 
 ### Painel interno
@@ -58,8 +58,8 @@ A segurança não vem da linguagem em si; vem das práticas abaixo. Esta stack �
 
 ### Cadeia de dependências
 - O CI roda `npm audit` (falha com vulnerabilidade moderada ou maior), além de typecheck, testes e build.
-- **CodeQL** (análise estática de segurança) roda em todo push e toda semana.
-- **Dependabot** abre PRs de atualização de segurança automaticamente.
+- **CodeQL** (análise estática de segurança) roda a cada alteração e toda semana.
+- As atualizações de segurança das dependências são propostas automaticamente.
 - `package-lock.json` versionado, e `npm ci` no build.
 
 ## Dados pessoais tratados
@@ -93,7 +93,7 @@ Não há senhas de usuários (o login é por SSO) nem dados de cartão. O códig
 | IP de evidência vem de `X-Forwarded-For` | Correto atrás de um proxy que substitui o cabeçalho | Configurar o proxy como em docs/ENTREGA.md e não expor a porta 3000 |
 | `APP_ENV=teste` em produção | Libera login sem SSO | Nunca definir; quando ativo, todas as páginas mostram a faixa "Ambiente de teste" |
 | Biblioteca de login `next-auth` v5 | Versão beta (a v5 é a recomendada para o Next.js 15) | Acompanhar e atualizar para a versão estável quando sair |
-| Atualizações maiores pendentes (Next.js 16, Prisma 7) | PRs do Dependabot abertos; não aplicados porque mudam APIs | Planejar atualização com teste completo; as versões atuais recebem correções de segurança |
+| Atualizações maiores pendentes (Next.js 16, Prisma 7) | Atualizações propostas; não aplicadas porque mudam APIs | Planejar atualização com teste completo; as versões atuais recebem correções de segurança |
 | Assinatura por código de e-mail | Prova a posse do e-mail, não a identidade civil | Para mais força: selo ICP-Brasil no PDF (já suportado) e, se o jurídico exigir, assinatura qualificada |
 | Limite de requisições guardado no PostgreSQL | Suficiente para um servidor; não substitui proteção contra DDoS | WAF/CDN na frente |
 | PDFs guardados no banco | O backup contém dados pessoais | Backup criptografado e com acesso restrito |

@@ -1,6 +1,6 @@
 # Entrega para TI: Termos de Autorização (v1.0.0)
 
-Sistema que substitui o Clicksign no **Termo de Autorização para Compartilhamento de Dados (Varejo → Distribuidor e/ou Indústria)**. Este documento traz o necessário para implantar e operar. Os controles de segurança e o material para a revisão de Segurança estão em [SECURITY.md](../SECURITY.md).
+Sistema que substitui o Clicksign no **Termo de Autorização para Compartilhamento de Dados (Varejo → Distribuidor e/ou Indústria)**. Este documento traz o necessário para implantar e operar. Os controles de segurança e o material para a revisão de Segurança estão em [SECURITY.md](../SECURITY.md). O manual de uso está em [MANUAL.md](MANUAL.md). Versão em espanhol: [docs/es](es/ENTREGA.md).
 
 ## 1. Visão geral
 
@@ -214,7 +214,7 @@ Quem entra no painel: e-mails de `ADMIN_EMAILS` e usuários cadastrados em **Usu
 | TypeScript (`npm run typecheck`) | Sem erros |
 | Testes automatizados (`npm test`) | 15/15 |
 | `npm audit --omit=dev` | 0 vulnerabilidades |
-| CodeQL e Dependabot no repositório | Ativos |
+| Análise estática de segurança (CodeQL) e atualização automática de dependências | Ativas |
 | Ponta a ponta: preencher, confirmar o código, assinar, receber o PDF, validar, exportar CSV | OK |
 | Painel: reenvio, revogação, Leitor barrado em telas de administrador, domínio externo recusado | OK |
 | API: chave, filtro por país, chave revogada, PDF com hash conferido, webhook assinado | OK |

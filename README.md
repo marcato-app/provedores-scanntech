@@ -251,6 +251,14 @@ Para sincronizar, guarde o maior `atualizadoEm` recebido e consulte de novo com 
 
 **Avisos automáticos (webhooks), opcional:** quando um termo é assinado ou revogado, o sistema faz um POST com `{ evento, enviadoEm, termo }`. O cabeçalho `X-Scanntech-Assinatura: t=<unix>,v1=<hex>` traz `v1 = HMAC-SHA256(segredo, t + "." + corpo)`. Quem recebe deve conferir a assinatura e recusar envios com mais de 5 minutos.
 
+## Documentação
+
+| Documento | Português | Español |
+|---|---|---|
+| Manual de uso | [docs/MANUAL.md](docs/MANUAL.md) | [docs/es/MANUAL.md](docs/es/MANUAL.md) |
+| Entrega para TI | [docs/ENTREGA.md](docs/ENTREGA.md) | [docs/es/ENTREGA.md](docs/es/ENTREGA.md) |
+| Segurança | [SECURITY.md](SECURITY.md) | [docs/es/SEGURIDAD.md](docs/es/SEGURIDAD.md) |
+
 ## Segurança
 
 Veja [SECURITY.md](SECURITY.md): controles implementados e checklist de infraestrutura para a TI.
