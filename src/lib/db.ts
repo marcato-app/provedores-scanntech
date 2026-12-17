@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { resolverBanco } from "./banco-url.mjs";
 
-/** Conexão via pooler (ex.: Neon "-pooler"): desliga prepared statements, como o Prisma recomenda. */
+/** Conexão via pooler (PgBouncer): desliga prepared statements, como o Prisma recomenda. */
 function urlBanco(): string | undefined {
   const u = resolverBanco(process.env).url;
   if (!u || !/-pooler\.|pgbouncer|:6543\//.test(u) || /[?&]pgbouncer=/.test(u)) return u;

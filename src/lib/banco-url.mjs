@@ -4,7 +4,7 @@ const DIRETO = ["DATABASE_URL_UNPOOLED", "POSTGRES_URL_NON_POOLING"];
 
 function achar(env, nomes) {
   for (const n of nomes) if (env[n]) return [n, env[n]];
-  // Com prefixo (ex.: STORAGE_DATABASE_URL, NEON_POSTGRES_URL)
+  // Com prefixo (ex.: STORAGE_DATABASE_URL)
   for (const n of nomes) {
     const k = Object.keys(env).sort().find((k) => k.endsWith("_" + n) && env[k]);
     if (k) return [k, env[k]];

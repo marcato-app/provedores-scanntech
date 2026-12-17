@@ -93,7 +93,7 @@ npm run typecheck
 npm test
 ```
 
-O CI (`.github/workflows/ci.yml`) roda typecheck, testes, migrações, seed e build a cada push.
+A integração contínua roda typecheck, testes, migrações, seed e build a cada alteração.
 
 ## Variáveis de ambiente
 

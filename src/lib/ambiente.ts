@@ -18,8 +18,7 @@ export function segredoApp(): string | undefined {
   return undefined;
 }
 
-/** Endereço público: APP_URL, ou o domínio que a Vercel informa. */
+/** Endereço público do site (APP_URL). */
 export function urlApp(): string {
-  const v = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-  return (process.env.APP_URL || (v ? `https://${v}` : "")).replace(/\/+$/, "");
+  return (process.env.APP_URL || "").replace(/\/+$/, "");
 }
